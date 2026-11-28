@@ -18,7 +18,7 @@ namespace CefFlashBrowser.Browser.UserScripts
         private readonly Func<int> _originalCount;
         private readonly Action _reportLimit;
         private readonly CefSharpUserScriptHost _host;
-        private readonly Func<ScriptKey, UserScriptMenuIcon> _getScriptIcon;
+        private readonly Func<ScriptKey, (string Name, UserScriptMenuIcon Icon)> _getScriptPresentation;
         private readonly Dictionary<CefMenuCommand, UserScriptMenuCommand> _commands = new Dictionary<CefMenuCommand, UserScriptMenuCommand>();
         private readonly Dictionary<CefMenuCommand, UserScriptMenuIcon> _scriptItems = new Dictionary<CefMenuCommand, UserScriptMenuIcon>();
 
@@ -30,14 +30,15 @@ namespace CefFlashBrowser.Browser.UserScripts
         }
 
         internal UserScriptContextMenuHandler(IContextMenuHandler inner, UserScriptMenuService menus, Func<int> originalCount,
-            Action reportLimit, CefSharpUserScriptHost host, Func<ScriptKey, UserScriptMenuIcon> getScriptIcon)
+            Action reportLimit, CefSharpUserScriptHost host,
+            Func<ScriptKey, (string Name, UserScriptMenuIcon Icon)> getScriptPresentation)
         {
             Inner = inner;
             _menus = menus;
             _originalCount = originalCount;
             _reportLimit = reportLimit;
             _host = host;
-            _getScriptIcon = getScriptIcon;
+            _getScriptPresentation = getScriptPresentation;
         }
 
         internal bool TryGetScriptItem(CefMenuCommand id, out UserScriptMenuIcon icon)
@@ -85,7 +86,12 @@ namespace CefFlashBrowser.Browser.UserScripts
                     if (id == CefMenuCommand.NotFound || !_host.TryGetContextMenuScriptKey(id, out var key))
                         continue;
 
-                    _scriptItems.Add(id, _getScriptIcon(key));
+                    var (name, icon) = _getScriptPresentation(key);
+
+                    if (name != null)
+                        model.SetLabelAt(index, name);
+
+                    _scriptItems.Add(id, icon);
                 }
             }
 

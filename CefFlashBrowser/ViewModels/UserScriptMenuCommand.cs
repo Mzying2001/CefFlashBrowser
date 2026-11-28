@@ -6,19 +6,25 @@ namespace CefFlashBrowser.ViewModels
 {
     public sealed class UserScriptMenuCommand : ViewModelBase
     {
+        public DelegateCommand InvokeCommand { get; }
+
+
         public string ScriptKey { get; }
-
-        public string ScriptName { get; }
-
         public string Name { get; }
-
         public string Description { get; }
-
         public string ScriptIconUrl { get; }
-
         public string ScriptIconInitial => UserScriptItemViewModel.GetIconInitial(ScriptName);
 
-        public DelegateCommand InvokeCommand { get; }
+        private string _scriptName;
+        public string ScriptName
+        {
+            get => _scriptName;
+            internal set
+            {
+                if (UpdateValue(ref _scriptName, value))
+                    RaisePropertyChanged(nameof(ScriptIconInitial));
+            }
+        }
 
         private bool _staysOpenOnClick;
         public bool StaysOpenOnClick
@@ -31,7 +37,7 @@ namespace CefFlashBrowser.ViewModels
             Action<UserScriptMenuCommand> invoke, string scriptIconUrl = null)
         {
             ScriptKey = scriptKey;
-            ScriptName = scriptName;
+            _scriptName = scriptName;
             Name = name;
             Description = description;
             ScriptIconUrl = scriptIconUrl;

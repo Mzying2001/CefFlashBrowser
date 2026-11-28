@@ -256,14 +256,16 @@ namespace CefFlashBrowser.Services
         internal static void ShowUserScriptDetails(UserScriptItemViewModel script, UserScriptManager owner)
         {
             var dialog = CreateWindow<UserScriptDetailsDialog>();
-            dialog.SetScript(script);
+            var locale = SimpleIoc.Global.GetInstance<LanguageService>().CurrentLocale;
+            dialog.SetScript(script, locale);
             DialogHelper.ShowModal(dialog, owner);
         }
 
         internal static void ShowUserScriptPermissions(BrowserWindow owner, string address)
         {
             var dialog = CreateWindow<UserScriptPermissionsWindow>();
-            dialog.SetPage(SimpleIoc.Global.GetInstance<UserScriptService>(), address);
+            var locale = SimpleIoc.Global.GetInstance<LanguageService>().CurrentLocale;
+            dialog.SetPage(SimpleIoc.Global.GetInstance<UserScriptService>(), address, locale);
             DialogHelper.ShowModal(dialog, owner);
         }
 
@@ -271,7 +273,8 @@ namespace CefFlashBrowser.Services
             Window owner, bool update = false, CancellationToken token = default, string warning = null)
         {
             var dialog = CreateWindow<UserScriptInstallDialog>();
-            dialog.SetScript(metadata, origin, update, warning);
+            var locale = SimpleIoc.Global.GetInstance<LanguageService>().CurrentLocale;
+            dialog.SetScript(metadata, origin, update, locale, warning);
             return ShowModal(dialog, owner, token);
         }
 

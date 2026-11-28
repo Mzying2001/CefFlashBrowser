@@ -16,6 +16,7 @@ namespace CefFlashBrowser.Views
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private UserScriptService _service;
         private Uri _page;
+        private string _locale;
         private bool _busy;
 
         public UserScriptPermissionsWindow()
@@ -23,9 +24,10 @@ namespace CefFlashBrowser.Views
             InitializeComponent();
         }
 
-        internal void SetPage(UserScriptService service, string address)
+        internal void SetPage(UserScriptService service, string address, string locale)
         {
             _service = service;
+            _locale = locale;
             Uri.TryCreate(address, UriKind.Absolute, out _page);
             pageAddress.Text = address ?? string.Empty;
         }
@@ -72,7 +74,7 @@ namespace CefFlashBrowser.Views
             try
             {
                 var stale = expected != null && !await _service.Decisions.ChangeAsync(expected, decision, token);
-                var records = await _service.GetPagePermissionsAsync(_page, token);
+                var records = await _service.GetPagePermissionsAsync(_page, token, _locale);
 
                 token.ThrowIfCancellationRequested();
 

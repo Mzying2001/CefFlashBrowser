@@ -1,10 +1,13 @@
+using CefFlashBrowser.Services;
 using CefFlashBrowser.ViewModels;
 using CefSharp;
 using Mzying2001.MonkeySharp.CefSharp;
 using Mzying2001.MonkeySharp.Core.Apis;
+using Mzying2001.MonkeySharp.Core.Domain;
 using Mzying2001.MonkeySharp.Core.Repository;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,17 +24,20 @@ namespace CefFlashBrowser.Browser.UserScripts
         private readonly Dispatcher _dispatcher;
         private readonly IUserScriptRepository _repository;
         private readonly Func<CefSharpUserScriptHost> _host;
+        private readonly LanguageService _language;
         private bool _disposed;
         private readonly Action _reportFailure;
 
         public UserScriptMenuService(BrowserViewModel model, Dispatcher dispatcher, IUserScriptRepository repository,
-            Func<CefSharpUserScriptHost> host, Action reportFailure = null)
+            Func<CefSharpUserScriptHost> host, LanguageService language, Action reportFailure = null)
         {
             _model = model;
             _dispatcher = dispatcher;
             _repository = repository;
             _host = host;
+            _language = language;
             _reportFailure = reportFailure;
+            PropertyChangedEventManager.AddHandler(_language, LanguagePropertyChanged, nameof(LanguageService.CurrentLanguage));
         }
 
         public async Task<IMenuRegistration> RegisterAsync(MenuCommandRequest request,
@@ -59,8 +65,9 @@ namespace CefFlashBrowser.Browser.UserScripts
 
                         group = new Group
                         {
+                            Metadata = metadata,
                             Command = new UserScriptMenuCommand(
-                                key.Item1, metadata.Name, request.Name, description, InvokeToolbar, iconUrl)
+                                key.Item1, metadata.GetLocalizedName(_language.CurrentLocale), request.Name, description, InvokeToolbar, iconUrl)
                         };
 
                         _groups.Add(key, group);
@@ -99,6 +106,17 @@ namespace CefFlashBrowser.Browser.UserScripts
             // Dictionary slots are reused after removal; the toolbar collection preserves registration order.
             lock (_lock)
                 return _model.UserScriptMenus.ToArray();
+        }
+
+        private void LanguagePropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            var locale = _language.CurrentLocale;
+
+            lock (_lock)
+            {
+                foreach (var group in _groups.Values)
+                    group.Command.ScriptName = group.Metadata.GetLocalizedName(locale);
+            }
         }
 
         private static void Refresh(Group group)
@@ -166,6 +184,8 @@ namespace CefFlashBrowser.Browser.UserScripts
 
         public void Dispose()
         {
+            PropertyChangedEventManager.RemoveHandler(_language, LanguagePropertyChanged, nameof(LanguageService.CurrentLanguage));
+
             lock (_lock)
             {
                 _disposed = true;
@@ -176,6 +196,7 @@ namespace CefFlashBrowser.Browser.UserScripts
 
         private sealed class Group
         {
+            public UserScriptMetadata Metadata;
             public UserScriptMenuCommand Command;
             public readonly List<Subscription> Subscriptions = new List<Subscription>();
         }

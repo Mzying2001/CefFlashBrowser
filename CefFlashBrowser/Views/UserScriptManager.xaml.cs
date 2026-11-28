@@ -32,6 +32,7 @@ namespace CefFlashBrowser.Views
 
         private readonly ConditionalWeakTable<UserScriptItemViewModel, ScriptEditorState> _editorStates;
         private UserScriptItemViewModel _displayedScript;
+        private LanguageService _language;
 
         public DelegateCommand ImportFileCommand { get; }
         public DelegateCommand ExportCommand { get; }
@@ -66,12 +67,22 @@ namespace CefFlashBrowser.Views
 
         private async void WindowLoaded(object sender, RoutedEventArgs e)
         {
+            Loaded -= WindowLoaded;
+            _language = SimpleIoc.Global.GetInstance<LanguageService>();
+            _language.PropertyChanged += LanguagePropertyChanged;
+            ViewModel.SetLocale(_language.CurrentLocale);
             ViewModel.ConfirmInstallation = ConfirmInstallation;
             ViewModel.ConfirmDeletion = ConfirmOperation;
             ViewModel.ShowUpdateResult = (message, token) => WindowManager.ShowAlertDialog(message, Title, this, token);
             ViewModel.ShowDetails = script => WindowManager.ShowUserScriptDetails(script, this);
             ViewModel.PropertyChanged += ViewModelPropertyChanged;
             await ViewModel.OpenAsync();
+        }
+
+        private void LanguagePropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LanguageService.CurrentLanguage))
+                ViewModel.SetLocale(_language.CurrentLocale);
         }
 
         private void ViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -328,6 +339,9 @@ namespace CefFlashBrowser.Views
 
         protected override void OnClosed(EventArgs e)
         {
+            if (_language != null)
+                _language.PropertyChanged -= LanguagePropertyChanged;
+
             ViewModel.PropertyChanged -= ViewModelPropertyChanged;
             ViewModel.ConfirmInstallation = null;
             ViewModel.ConfirmDeletion = null;

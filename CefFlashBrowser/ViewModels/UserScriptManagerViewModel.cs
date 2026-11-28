@@ -35,6 +35,7 @@ namespace CefFlashBrowser.ViewModels
         private Task _pendingOperation = Task.CompletedTask;
         private int _openGeneration;
         private UserScriptItemViewModel _deletingItem;
+        private string _locale;
 
         public ObservableCollection<UserScriptItemViewModel> Scripts { get; }
 
@@ -299,9 +300,23 @@ namespace CefFlashBrowser.ViewModels
                 indent + "\r\n" +
                 "})();\r\n";
 
-            var item = new UserScriptItemViewModel(source, null, name, false);
+            var item = new UserScriptItemViewModel(source, null, name, false, _locale);
             Scripts.Add(item);
             SelectScriptForEditing(item);
+        }
+
+        internal void SetLocale(string locale)
+        {
+            if (_locale == locale)
+                return;
+
+            _locale = locale;
+
+            foreach (var item in Scripts)
+                item.SetLocale(locale);
+
+            if (SelectedScript != null && !MatchesFilter(SelectedScript))
+                SelectedScript = null;
         }
 
         private bool MatchesFilter(UserScriptItemViewModel item)
@@ -471,7 +486,7 @@ namespace CefFlashBrowser.ViewModels
             var previous = matches.SingleOrDefault();
             if (previous == null)
             {
-                var draft = new UserScriptItemViewModel(source, origin, parsed.Metadata?.Name ?? origin, true);
+                var draft = new UserScriptItemViewModel(source, origin, parsed.Metadata?.Name ?? origin, true, _locale);
                 Scripts.Add(draft);
                 SelectScriptForEditing(draft);
                 Status = _text("userScriptManager_reviewInstall");
@@ -490,7 +505,7 @@ namespace CefFlashBrowser.ViewModels
             var item = Scripts.FirstOrDefault(value => value.Installation?.ScriptKey == installation.ScriptKey);
             if (item == null)
             {
-                item = new UserScriptItemViewModel(installation);
+                item = new UserScriptItemViewModel(installation, _locale);
                 InsertInstalledItem(item);
                 await RefreshInstalledOrderAsync(token);
             }
@@ -511,7 +526,6 @@ namespace CefFlashBrowser.ViewModels
             return RunAsync(async token =>
             {
                 var previous = item.Installation;
-                var name = item.Name;
                 var updates = new UserScriptUpdateOperation(_repository, _fetchSource);
 
                 try
@@ -523,7 +537,7 @@ namespace CefFlashBrowser.ViewModels
                     {
                         var messageKey = result.Status == UserScriptUpdateStatus.UpToDate
                             ? "userScriptManager_upToDate" : "userScriptManager_updateUnavailable";
-                        ShowUpdateResult?.Invoke(string.Format(_text(messageKey), name), token);
+                        ShowUpdateResult?.Invoke(string.Format(_text(messageKey), item.Name), token);
                         return;
                     }
 
@@ -571,7 +585,7 @@ namespace CefFlashBrowser.ViewModels
             else
             {
                 return new UserScriptBatchUpdateViewModel(
-                    Scripts, _repository, _fetchSource, _text, AcceptUpdate, _lifetime.Token);
+                    Scripts, _repository, _fetchSource, _text, AcceptUpdate, _lifetime.Token, () => _locale);
             }
         }
 
@@ -806,7 +820,7 @@ namespace CefFlashBrowser.ViewModels
 
             if (item == null)
             {
-                InsertInstalledItem(new UserScriptItemViewModel(installation));
+                InsertInstalledItem(new UserScriptItemViewModel(installation, _locale));
             }
             else
             {
@@ -842,7 +856,7 @@ namespace CefFlashBrowser.ViewModels
 
         private void KeepDraft(UserScriptItemViewModel item, bool requiresConfirmation = false)
         {
-            Scripts.Add(new UserScriptItemViewModel(item.Source, item.Origin, item.Name, requiresConfirmation));
+            Scripts.Add(new UserScriptItemViewModel(item.Source, item.Origin, item.GetName(null), requiresConfirmation, _locale));
         }
 
         private void RemoveItem(UserScriptItemViewModel item)

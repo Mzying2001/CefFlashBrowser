@@ -7,6 +7,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 
 namespace CefFlashBrowser.Services
@@ -15,10 +16,15 @@ namespace CefFlashBrowser.Services
     {
         private readonly ILogger _logger;
         private readonly Dictionary<string, ResourceDictionary> _languageDictionaries = new Dictionary<string, ResourceDictionary>();
+        private string _currentLocale;
 
         public event PropertyChangedEventHandler PropertyChanged;
 
         public string CurrentLanguage { get; private set; }
+
+        // CEF menu callbacks read the locale outside the WPF dispatcher.
+        internal string CurrentLocale => Volatile.Read(ref _currentLocale);
+
 
         public LanguageService(ILogger logger)
         {
@@ -39,6 +45,9 @@ namespace CefFlashBrowser.Services
             }
 
             SetCurrentLanguage(GlobalData.Settings.Language);
+
+            if (CurrentLanguage == null)
+                _currentLocale = GetCurrentLanguageDictionary()?["locale"]?.ToString();
         }
 
         private ResourceDictionary GetCurrentLanguageDictionary()
@@ -84,6 +93,7 @@ namespace CefFlashBrowser.Services
             GlobalData.Settings.Language = language;
 
             CurrentLanguage = language;
+            Volatile.Write(ref _currentLocale, GetLocale(language));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CurrentLanguage)));
 
             Messenger.Global.Send(MessageTokens.LANGUAGE_CHANGED, language);

@@ -31,14 +31,15 @@ namespace CefFlashBrowser.Views.Dialogs
             return string.Join(Environment.NewLine, entries.Where(entry => !string.IsNullOrWhiteSpace(entry)));
         }
 
-        internal void SetScript(UserScriptMetadata metadata, string origin, bool update, string warning = null)
+        internal void SetScript(UserScriptMetadata metadata, string origin, bool update, string locale, string warning)
         {
+            var name = metadata.GetLocalizedName(locale);
             scriptIcon.FaviconUrl = UserScriptItemViewModel.ResolveIconUrl(metadata, origin);
-            scriptIcon.DefaultIcon = UserScriptItemViewModel.GetIconInitial(metadata.Name);
-            scriptName.Text = metadata.Name;
+            scriptIcon.DefaultIcon = UserScriptItemViewModel.GetIconInitial(name);
+            scriptName.Text = name;
 
             SetOptionalText(scriptVersion, metadata.Version);
-            SetOptionalText(scriptDescription, metadata.Description);
+            SetOptionalText(scriptDescription, metadata.GetLocalizedDescription(locale));
             SetOptionalText(updateWarning, warning);
             SetOptionalText(scriptAuthor, metadata.Author, authorLabel);
             scriptOrigin.Text = origin;

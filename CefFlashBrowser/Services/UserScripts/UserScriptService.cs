@@ -25,7 +25,8 @@ namespace CefFlashBrowser.Services.UserScripts
         private Task _initializeTask;
         private Task _stopTask;
         private IUserScriptRepository _repository;
-        private Dictionary<ScriptKey, UserScriptMenuIcon> _menuIcons = new Dictionary<ScriptKey, UserScriptMenuIcon>();
+        private Dictionary<ScriptKey, (UserScriptMetadata Metadata, string IconUrl)> _menuScripts =
+            new Dictionary<ScriptKey, (UserScriptMetadata, string)>();
 
         public UserScriptContentService Content { get; }
 
@@ -66,7 +67,11 @@ namespace CefFlashBrowser.Services.UserScripts
             return new SqliteUserScriptTabStateService(_storage, browserId);
         }
 
-        public async Task<IReadOnlyList<UserScriptPagePermission>> GetPagePermissionsAsync(Uri page, CancellationToken token)
+        public Task<IReadOnlyList<UserScriptPagePermission>> GetPagePermissionsAsync(Uri page, CancellationToken token)
+            => GetPagePermissionsAsync(page, token, null);
+
+        internal async Task<IReadOnlyList<UserScriptPagePermission>> GetPagePermissionsAsync(Uri page, CancellationToken token,
+            string locale)
         {
             token.ThrowIfCancellationRequested();
 
@@ -87,7 +92,8 @@ namespace CefFlashBrowser.Services.UserScripts
             UserScriptPagePermission selector(UserScriptPermissionRecord record)
             {
                 var script = matchingScripts[ScriptKey.Parse(record.Scope.ScriptKey)];
-                return new UserScriptPagePermission(script.Definition.Metadata.Name, !script.IsEnabled, record);
+                var name = script.Definition.Metadata.GetLocalizedName(locale);
+                return new UserScriptPagePermission(name, !script.IsEnabled, record);
             }
 
             return records
@@ -144,7 +150,7 @@ namespace CefFlashBrowser.Services.UserScripts
                     await _persistence.CollectAsync(linked.Token).ConfigureAwait(false);
 
                     var scripts = await repository.GetSnapshotAsync(linked.Token).ConfigureAwait(false);
-                    var menuIcons = scripts.ToDictionary(script => script.ScriptKey, CreateMenuIcon);
+                    var menuScripts = scripts.ToDictionary(script => script.ScriptKey, GetMenuScript);
 
                     linked.Token.ThrowIfCancellationRequested();
 
@@ -152,8 +158,8 @@ namespace CefFlashBrowser.Services.UserScripts
                     {
                         ThrowIfStopping();
                         _repository = new OrderedUserScriptRepository(repository, _storage);
-                        _menuIcons = menuIcons;
-                        _repository.Changed += UpdateMenuIcon;
+                        _menuScripts = menuScripts;
+                        _repository.Changed += UpdateMenuScript;
                         InitializationError = null;
                     }
                 }
@@ -172,34 +178,42 @@ namespace CefFlashBrowser.Services.UserScripts
             }
         }
 
-        internal UserScriptMenuIcon GetMenuIcon(ScriptKey key)
+        internal (string Name, UserScriptMenuIcon Icon) GetContextMenuPresentation(ScriptKey key, string locale)
         {
+            (UserScriptMetadata Metadata, string IconUrl) script;
+
             lock (_lock)
-                return _menuIcons.TryGetValue(key, out var icon) ? icon : null;
+            {
+                if (!_menuScripts.TryGetValue(key, out script))
+                    return default;
+            }
+
+            var name = script.Metadata?.GetLocalizedName(locale);
+
+            if (string.IsNullOrWhiteSpace(name))
+                name = key.ToString();
+
+            return (name, new UserScriptMenuIcon(script.IconUrl, UserScriptItemViewModel.GetIconInitial(name)));
         }
 
-        private void UpdateMenuIcon(object sender, UserScriptRepositoryChangedEventArgs e)
+        private void UpdateMenuScript(object sender, UserScriptRepositoryChangedEventArgs e)
         {
-            var icon = e.Kind == RepositoryChangeKind.Removed ? null : CreateMenuIcon(e.Installation);
-
             lock (_lock)
             {
                 if (_stopTask != null)
                     return;
 
-                if (icon == null)
-                    _menuIcons.Remove(e.Installation.ScriptKey);
+                if (e.Kind == RepositoryChangeKind.Removed)
+                    _menuScripts.Remove(e.Installation.ScriptKey);
                 else
-                    _menuIcons[e.Installation.ScriptKey] = icon;
+                    _menuScripts[e.Installation.ScriptKey] = GetMenuScript(e.Installation);
             }
         }
 
-        private static UserScriptMenuIcon CreateMenuIcon(UserScriptInstallation installation)
+        private static (UserScriptMetadata Metadata, string IconUrl) GetMenuScript(UserScriptInstallation installation)
         {
             var metadata = installation.Definition.Metadata;
-
-            return new UserScriptMenuIcon(UserScriptItemViewModel.ResolveIconUrl(metadata, installation.SourceOrigin),
-                UserScriptItemViewModel.GetIconInitial(metadata?.Name));
+            return (metadata, UserScriptItemViewModel.ResolveIconUrl(metadata, installation.SourceOrigin));
         }
 
         public IDisposable RegisterSession(string browserId, Func<Task> stop)
@@ -267,9 +281,9 @@ namespace CefFlashBrowser.Services.UserScripts
             lock (_lock)
             {
                 if (_repository != null)
-                    _repository.Changed -= UpdateMenuIcon;
+                    _repository.Changed -= UpdateMenuScript;
 
-                _menuIcons.Clear();
+                _menuScripts.Clear();
             }
 
             PermissionPolicy.Dispose();

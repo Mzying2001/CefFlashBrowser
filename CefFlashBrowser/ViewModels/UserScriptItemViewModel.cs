@@ -11,6 +11,8 @@ namespace CefFlashBrowser.ViewModels
     {
         private string _source;
         private string _savedSource;
+        private readonly UserScriptMetadata _draftMetadata;
+        private string _locale;
 
         public UserScriptInstallation Installation { get; private set; }
 
@@ -28,8 +30,7 @@ namespace CefFlashBrowser.ViewModels
 
         public bool IsReady => Installation?.IsReady == true;
 
-        public string Name => string.IsNullOrWhiteSpace(Installation?.Definition.Metadata?.Name)
-            ? DraftName : Installation.Definition.Metadata.Name;
+        public string Name => GetName(_locale);
 
         public string Version => Installation?.Definition.Metadata?.Version;
 
@@ -58,18 +59,51 @@ namespace CefFlashBrowser.ViewModels
         public string IconInitial => GetIconInitial(Name);
 
         public UserScriptItemViewModel(string source, string origin, string name, bool requiresConfirmation)
+            : this(source, origin, name, requiresConfirmation, null)
+        {
+        }
+
+        internal UserScriptItemViewModel(string source, string origin, string name, bool requiresConfirmation, string locale)
         {
             _source = source;
             Origin = origin;
             DraftName = name;
             RequiresConfirmation = requiresConfirmation;
-            IconUrl = ResolveIconUrl(new UserScriptMetadataParser().Parse(source).Metadata, origin);
+            _locale = locale;
+            _draftMetadata = new UserScriptMetadataParser().Parse(source).Metadata;
+            IconUrl = ResolveIconUrl(_draftMetadata, origin);
         }
 
         public UserScriptItemViewModel(UserScriptInstallation installation)
-            : this(installation.Definition.Source, installation.SourceOrigin, installation.ScriptKey.ToString(), false)
+            : this(installation, null)
+        {
+        }
+
+        internal UserScriptItemViewModel(UserScriptInstallation installation, string locale)
+            : this(installation.Definition.Source, installation.SourceOrigin, installation.ScriptKey.ToString(), false, locale)
         {
             AcceptSave(installation, installation.Definition.Source);
+        }
+
+        internal string GetName(string locale)
+        {
+            var metadata = IsInstalled ? Installation.Definition.Metadata : _draftMetadata;
+            var name = metadata?.GetLocalizedName(locale);
+
+            if (string.IsNullOrWhiteSpace(name) || (!IsInstalled && name == metadata.Name))
+                return DraftName;
+
+            return name;
+        }
+
+        internal void SetLocale(string locale)
+        {
+            if (_locale == locale)
+                return;
+
+            _locale = locale;
+            RaisePropertyChanged(nameof(Name));
+            RaisePropertyChanged(nameof(IconInitial));
         }
 
         public void Synchronize(UserScriptInstallation installation, bool enabledChanged)
