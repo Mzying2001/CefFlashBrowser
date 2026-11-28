@@ -603,6 +603,8 @@ function Invoke-TabMenuItem($Menu, [int]$Index) {
 function Test-BrowserTabContextMenu($Context) {
     $settings = [CefFlashBrowser.Data.GlobalData]::Settings
     $savedBehavior = $settings.NewPageBehavior
+    $savedAddress = $settings.NewTabAddress
+    $savedEngine = $settings.SearchEngine
     $savedShortcuts = $settings.DisableBrowserShortcuts
     $savedTabStrip = $settings.AlwaysShowTabStrip
     $savedLanguage = $Context.LanguageService.CurrentLanguage
@@ -694,6 +696,7 @@ function Test-BrowserTabContextMenu($Context) {
         $model.CloseBrowser($duplicate)
         Wait-Regression $Context { $model.Browsers.Count -eq 2 } 'shortcut-created tab closes'
 
+        $settings.NewTabAddress = 'about:blank'
         $menu = Open-TabContextMenu $Context $window $source
         $existing = @($Context.Application.Windows)
         Invoke-TabMenuItem $menu 7
@@ -704,10 +707,47 @@ function Test-BrowserTabContextMenu($Context) {
         $child[0].ForceCloseWindow()
         foreach ($address in @($null, '')) {
             $existing = @($Context.Application.Windows)
-            Invoke-BrowserCommand $model.NewBrowserWindowCommand $address
+            Invoke-BrowserCommand $model.OpenTabInNewWindowCommand $address
             $child = @($Context.Application.Windows | Where-Object { !$existing.Contains($_) })
-            Assert-Regression ($child.Count -eq 1 -and $child[0].ViewModel.CurrentBrowser.Address -eq 'about:blank') 'new window command defaults empty addresses to a blank page'
+            Assert-Regression ($child.Count -eq 1 -and $child[0].ViewModel.CurrentBrowser.Address -eq 'about:blank') 'open tab in new window defaults empty addresses to a blank page'
             $child[0].ForceCloseWindow()
+        }
+
+        $menu = Open-BrowserActionsMenu $Context $window
+        $newWindowItem = @($menu.Items | Where-Object {
+            $_ -is [System.Windows.Controls.MenuItem] -and $_.Header -eq $Context.LanguageService.GetString('browser_newBrowserWindow')
+        })
+        $shortcut = @($window.InputBindings | Where-Object {
+            $_.Key -eq [System.Windows.Input.Key]::N -and $_.Modifiers -eq [System.Windows.Input.ModifierKeys]::Control
+        })
+        Assert-Regression ($newWindowItem.Count -eq 1 -and $shortcut.Count -eq 1) 'actions menu and Ctrl+N each offer one new window command'
+        $entries = @(
+            @{ Name = 'actions menu'; Command = $newWindowItem[0].Command; Parameter = $newWindowItem[0].CommandParameter },
+            @{ Name = 'Ctrl+N'; Command = $shortcut[0].Command; Parameter = $shortcut[0].CommandParameter }
+        )
+        $menu.IsOpen = $false
+
+        foreach ($entry in $entries) {
+            Assert-Regression ($entry.Command -eq $model.NewBrowserWindowCommand -and $null -eq $entry.Parameter) `
+                "$($entry.Name) opens a new window without passing a tab address"
+            foreach ($case in @(
+                @{ Address = $Context.AuxiliarySecondAddress; Engine = 'Bing'; Expected = $Context.AuxiliarySecondAddress },
+                @{ Address = 'about:blank'; Engine = 'Bing'; Expected = 'about:blank' },
+                @{ Address = [NullString]::Value; Engine = 'Bing'; Expected = 'https://www.bing.com/' },
+                @{ Address = ''; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/' },
+                @{ Address = '   '; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/' }
+            )) {
+                $settings.NewTabAddress = $case.Address
+                $settings.SearchEngine = $case.Engine
+                $existing = @($Context.Application.Windows)
+                Invoke-BrowserCommand $entry.Command $entry.Parameter
+                $child = @($Context.Application.Windows | Where-Object { !$existing.Contains($_) })
+                Assert-Regression ($child.Count -eq 1 -and $child[0] -is [CefFlashBrowser.Views.BrowserWindow] -and
+                    $child[0].ViewModel.Browsers.Count -eq 1 -and $child[0].ViewModel.CurrentBrowser.Address -ceq $case.Expected -and
+                    $model.CurrentBrowser -eq $source -and $source.Address -ceq $Context.AuxiliaryAddress) `
+                    "$($entry.Name) opens $($case.Expected) in a new window and preserves the source tab"
+                $child[0].ForceCloseWindow()
+            }
         }
 
         $settings.DisableBrowserShortcuts = $true
@@ -726,6 +766,8 @@ function Test-BrowserTabContextMenu($Context) {
         if ($null -ne $menu) { $menu.IsOpen = $false }
         $Context.LanguageService.SetCurrentLanguage($savedLanguage)
         $settings.NewPageBehavior = $savedBehavior
+        $settings.NewTabAddress = $savedAddress
+        $settings.SearchEngine = $savedEngine
         $settings.DisableBrowserShortcuts = $savedShortcuts
         $settings.AlwaysShowTabStrip = $savedTabStrip
         foreach ($created in @($Context.Application.Windows | Where-Object { !$beforeWindows.Contains($_) })) {
