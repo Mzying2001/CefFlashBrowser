@@ -69,7 +69,6 @@
 
             <MenuItem Header="{DynamicResource browser_newBrowserWindow}"
                       Command="{Binding NewBrowserWindowCommand}"
-                      CommandParameter="{Binding CurrentBrowser.Address}"
                       InputGestureText="Ctrl+N">
                 <MenuItem.Icon>
                     <svgc:SvgIcon Width="14"
@@ -443,8 +442,7 @@
                     Command="{Binding ToggleMuteCommand}"
                     CommandParameter="{Binding CurrentBrowser}"/>
         <KeyBinding Gesture="Ctrl+N"
-                    Command="{Binding NewBrowserWindowCommand}"
-                    CommandParameter="{Binding CurrentBrowser.Address}"/>
+                    Command="{Binding NewBrowserWindowCommand}"/>
         <KeyBinding Gesture="Ctrl+R"
                     Command="{Binding CurrentBrowser.Browser.ReloadCommand}"/>
         <KeyBinding Gesture="Ctrl+T"
@@ -958,7 +956,7 @@
                                                   CommandParameter="{Binding}"
                                                   InputGestureText="Ctrl+Shift+K"/>
                                         <MenuItem Header="{DynamicResource browser_openTabInNewWindow}"
-                                                  Command="{Binding Tag.NewBrowserWindowCommand, RelativeSource={RelativeSource Self}}"
+                                                  Command="{Binding Tag.OpenTabInNewWindowCommand, RelativeSource={RelativeSource Self}}"
                                                   CommandParameter="{Binding Address}">
                                             <MenuItem.Icon>
                                                 <svgc:SvgIcon Width="14"

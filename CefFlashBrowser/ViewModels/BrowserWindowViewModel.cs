@@ -30,6 +30,7 @@ namespace CefFlashBrowser.ViewModels
         public DelegateCommand OpenInSwfPlayerCommand { get; set; }
         public DelegateCommand DownloadPageSwfCommand { get; set; }
         public DelegateCommand NewBrowserWindowCommand { get; set; }
+        public DelegateCommand OpenTabInNewWindowCommand { get; set; }
         public DelegateCommand AddBrowserCommand { get; set; }
         public DelegateCommand CloseBrowserCommand { get; set; }
         public DelegateCommand CloseOtherBrowsersCommand { get; set; }
@@ -279,6 +280,14 @@ namespace CefFlashBrowser.ViewModels
             });
         }
 
+        private void NewBrowserWindowCommandImpl()
+        {
+            if (!IsClosing)
+            {
+                WindowManager.ShowBrowser(GetDefaultNewTabAddress());
+            }
+        }
+
         public void NewBrowserWindow(string url)
         {
             if (!IsClosing)
@@ -333,12 +342,17 @@ namespace CefFlashBrowser.ViewModels
         {
             if (!IsClosing)
             {
-                var settings = GlobalData.Settings;
-                var configuredAddress = settings.NewTabAddress;
-
-                AddBrowser(address ?? (string.IsNullOrWhiteSpace(configuredAddress)
-                    ? UrlHelper.GetSearchEngineHomepage(settings.SearchEngine) : configuredAddress));
+                AddBrowser(address ?? GetDefaultNewTabAddress());
             }
+        }
+
+        private static string GetDefaultNewTabAddress()
+        {
+            var settings = GlobalData.Settings;
+            var configuredAddress = settings.NewTabAddress;
+
+            return string.IsNullOrWhiteSpace(configuredAddress)
+                ? UrlHelper.GetSearchEngineHomepage(settings.SearchEngine) : configuredAddress;
         }
 
         public void CloseBrowser(BrowserViewModel browser)
@@ -554,7 +568,8 @@ namespace CefFlashBrowser.ViewModels
             ToggleLoadingStateCommand = new DelegateCommand<BrowserViewModel>(ToggleLoadingState);
             OpenInSwfPlayerCommand = new DelegateCommand<SwfResourceRecord>(OpenPageSwf);
             DownloadPageSwfCommand = new DelegateCommand<SwfResourceRecord>(DownloadPageSwf);
-            NewBrowserWindowCommand = new DelegateCommand<string>(NewBrowserWindow);
+            NewBrowserWindowCommand = new DelegateCommand(NewBrowserWindowCommandImpl);
+            OpenTabInNewWindowCommand = new DelegateCommand<string>(NewBrowserWindow);
             AddBrowserCommand = new DelegateCommand<string>(AddBrowserCommandImpl);
             CloseBrowserCommand = new DelegateCommand<BrowserViewModel>(CloseBrowser);
             CloseOtherBrowsersCommand = new DelegateCommand<BrowserViewModel>(CloseOtherBrowsers);
