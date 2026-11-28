@@ -1051,9 +1051,11 @@ function Test-ManagerDetails($Context, $Window, $Item) {
     $detailsItem = $Window.FindName('showDetailsMenuItem')
     $scriptMenu = [Windows.Controls.ItemsControl]::ItemsControlFromItemContainer($detailsItem)
     $installedSource = $Item.Source
+    $language = $Context.LanguageService.CurrentLanguage
     $draft = $null
     $menu = $null
     try {
+        $Context.LanguageService.SetCurrentLanguage('en-US')
         $model.SelectedScript = $null
         $scriptMenu.IsSubmenuOpen = $true
         Wait-Regression $Context { !$detailsItem.IsEnabled } 'view details is disabled without a selection'
@@ -1067,6 +1069,7 @@ function Test-ManagerDetails($Context, $Window, $Item) {
 // @version 2.0
 // @description A script with long metadata
 // @description:zh-CN Localized description
+// @description:fr Description française
 // @exclude-match https://example.com/private/*
 // @match https://example.com/*
 // @noframes
@@ -1115,6 +1118,19 @@ function Test-ManagerDetails($Context, $Window, $Item) {
                 @($values | Where-Object { !$_.IsReadOnly }).Count -eq 0 -and $scroll.ScrollableHeight -gt 0 -and
                 $scroll.ExtentWidth -le $scroll.ViewportWidth -and $dialog.FindName('closeButton').IsVisible) 'rendered metadata is read-only and wraps in a scrolling area above Close'
         } 'Button'
+        foreach ($expected in @(
+            @{ Locale = 'zh-CN'; Name = 'Localized name'; Description = 'Localized description'; Initial = 'L' },
+            @{ Locale = 'fr-FR'; Name = 'Details preview'; Description = 'Description française'; Initial = 'D' }
+        )) {
+            $Context.LanguageService.SetCurrentLanguage($expected.Locale)
+            $scriptMenu.IsSubmenuOpen = $true
+            Invoke-ManagerDetailsDialog $Context $Window $detailsItem ({
+                param($dialog)
+                Assert-Regression ($dialog.FindName('scriptName').Text -ceq $expected.Name -and
+                    $dialog.FindName('scriptDescription').Text -ceq $expected.Description -and
+                    (Get-ManagerIconText ($dialog.FindName('scriptIcon'))).Text -ceq $expected.Initial) "details localize the unsaved source in $($expected.Locale)"
+            }.GetNewClosure()) 'Button'
+        }
         Assert-Regression ($Item.IsDirty -and $Item.Source -ceq $previewSource -and
             $editor.Text -ceq $previewSource -and $Item.Installation.Definition.Source -ceq $installedSource) 'preview leaves the editor and installed source intact'
 
@@ -1157,10 +1173,51 @@ function Test-ManagerDetails($Context, $Window, $Item) {
         $scriptMenu.IsSubmenuOpen = $true
         Invoke-ManagerDetailsDialog $Context $Window $detailsItem $draftCheck 'Ctrl+W'
     } finally {
+        $Context.LanguageService.SetCurrentLanguage($language)
         $scriptMenu.IsSubmenuOpen = $false
         if ($null -ne $menu) { $menu.IsOpen = $false }
         if ($null -ne $draft) { [void]$model.Scripts.Remove($draft) }
         $Item.Source = $installedSource
+        $model.SelectedScript = $Item
+    }
+}
+
+function Test-ManagerLocalizedNames($Context, $Window, $Item) {
+    $model = $Window.DataContext
+    $list = $Window.FindName('scriptList')
+    $repository = $Context.UserScriptService.Repository
+    $token = [Threading.CancellationToken]::None
+    $language = $Context.LanguageService.CurrentLanguage
+    $source = $Item.Source.Replace('// @name Manager workflow', "// @name Zulu fixture`n// @name:zh-CN Alpha translated")
+    $installation = Complete-UserScriptTask $Context ($repository.InstallAsync($source, $null, $false, $token)) 'install localized list fixture'
+    $findLocalized = { $model.Scripts | Where-Object { $_.IsInstalled -and $_.Installation.ScriptKey.Equals($installation.ScriptKey) } }
+    Wait-Regression $Context { $null -ne (& $findLocalized) } 'localized list fixture appears in the manager'
+    $localized = & $findLocalized
+    try {
+        $Context.LanguageService.SetCurrentLanguage('en-US')
+        $model.IsNameSortEnabled = $true
+        Assert-Regression ($list.Items.IndexOf($Item) -lt $list.Items.IndexOf($localized)) 'initial sorting uses default script titles'
+        $model.SelectedScript = $localized
+        $editedSource = $source + "`n// unsaved localized fixture"
+        $localized.Source = $editedSource
+        $Context.LanguageService.SetCurrentLanguage('zh-CN')
+        Wait-Regression $Context {
+            $localized.Name -ceq 'Alpha translated' -and $localized.IconInitial -ceq 'A' -and
+                $list.Items.IndexOf($localized) -lt $list.Items.IndexOf($Item)
+        } 'switching language updates the title and re-sorts the open manager'
+        Assert-Regression ([object]::ReferenceEquals($model.SelectedScript, $localized) -and
+            $localized.IsDirty -and $localized.Source -ceq $editedSource) 'localized sorting preserves the selected script and unsaved text'
+
+        $model.FilterText = 'translated'
+        Assert-Regression ($list.Items.Count -eq 1 -and $list.Items.Contains($localized)) 'manager filters by the localized title'
+        $Context.LanguageService.SetCurrentLanguage('de')
+        Wait-Regression $Context { $list.Items.Count -eq 0 -and $null -eq $model.SelectedScript } 'switching to a language with no translation refreshes the open filter'
+    } finally {
+        $model.FilterText = ''
+        $model.IsNameSortEnabled = $false
+        $Context.LanguageService.SetCurrentLanguage($language)
+        $localized.Source = $source
+        Complete-UserScriptTask $Context ($repository.RemoveAsync($installation.ScriptKey, $token)) 'remove localized list fixture' | Out-Null
         $model.SelectedScript = $Item
     }
 }
@@ -2088,6 +2145,7 @@ document.documentElement.setAttribute('data-manager', 'saved');
         $sourcePath = Join-Path (Join-Path $Context.TemporaryPath ('MonkeySharp\' + $key)) 'userscript.js'
         Assert-Regression ([IO.File]::ReadAllText($sourcePath) -eq $source) 'manager persists source through the shared repository'
         Test-ManagerDetails $Context $window $item
+        Test-ManagerLocalizedNames $Context $window $item
         $reloadedSource = $source + "`r`n// externally reloaded source"
         [IO.File]::WriteAllText($sourcePath, $reloadedSource, (New-Object Text.UTF8Encoding($false)))
         Complete-UserScriptTask $Context ($model.ReloadAsync()) 'reload external source into the editor'
@@ -2193,8 +2251,8 @@ document.documentElement.setAttribute('data-manager', 'saved');
         Assert-Regression (!$model.SelectedScript.IsInstalled -and $model.SelectedScript.Source -ceq $minimalSource) 'closing installation preserves the local draft'
         $description = ('A long description for the script installation review. ' * 90).TrimEnd()
         $missingIcon = $iconFixture.BaseUrl + '/missing.png'
-        $reviewedSource = $source.Replace('Manager workflow', '脚本安装确认').Replace('// @version 1.0.0',
-            "// @version 2.0.0`n// @author Local author`n// @description $description`n// @icon $missingIcon")
+        $reviewedSource = $source.Replace('// @name Manager workflow', "// @name Installation fixture`n// @name:zh-CN 脚本安装确认").Replace('// @version 1.0.0',
+            "// @version 2.0.0`n// @author Local author`n// @description Default description`n// @description:zh-CN $description`n// @icon $missingIcon")
         $model.SelectedScript.Source = $reviewedSource
         $expected = @{
             Text = @{
@@ -2204,6 +2262,7 @@ document.documentElement.setAttribute('data-manager', 'saved');
             }
             IconUrl = $missingIcon; Initial = '脚'; Scrolls = $true
         }
+        $Context.LanguageService.SetCurrentLanguage('zh-CN')
         Set-ManagerRegressionTheme $Context ([CefFlashBrowser.Models.Theme]::Light)
         Invoke-ManagerWithConfirmation $Context $window 'Cancel' $expected
         Assert-Regression (!$model.SelectedScript.IsInstalled -and $model.SelectedScript.Source -ceq $reviewedSource) 'cancel button preserves edited script without installing'
@@ -2212,6 +2271,7 @@ document.documentElement.setAttribute('data-manager', 'saved');
         Assert-Regression (!$model.SelectedScript.IsInstalled -and $model.SelectedScript.Source -ceq $reviewedSource) 'Escape preserves edited script without installing'
         Invoke-ManagerWithConfirmation $Context $window 'Install' $expected
         Assert-Regression ($model.SelectedScript.IsInstalled -and $model.SelectedScript.Installation.Definition.Source -ceq $reviewedSource) 'install button commits the reviewed local source'
+        $Context.LanguageService.SetCurrentLanguage($language)
         Set-ManagerRegressionTheme $Context $theme
 
         $url = $fixture.BaseUrl + '/manager.user.js'

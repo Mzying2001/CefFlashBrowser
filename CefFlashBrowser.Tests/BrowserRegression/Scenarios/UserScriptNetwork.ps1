@@ -78,8 +78,10 @@ function Test-UserScriptPermissions($Context, $Window, $Model, $Fixture, $Peer) 
     $token = [Threading.CancellationToken]::None
     $buttonClick = [System.Windows.Controls.Button]::ClickEvent
     $service = $Context.UserScriptService
+    $language = $Context.LanguageService.CurrentLanguage
     $otherScript = Complete-UserScriptTask $Context ($service.Repository.InstallAsync($source, $null, $false, $token)) 'install second tab permissions fixture'
     try {
+        $Context.LanguageService.SetCurrentLanguage('zh-CN')
         $scope = New-Object Mzying2001.MonkeySharp.Core.Permissions.UserScriptPermissionScope($otherScript.ScriptKey.ToString(), 'GM.xmlHttpRequest', $Fixture.BaseUrl)
         Complete-UserScriptTask $Context ($service.Decisions.SetAsync($scope, 'Deny', $token)) 'save second tab permission' | Out-Null
         Invoke-UserScriptPermissions $Context $Window $currentPage ({
@@ -89,6 +91,7 @@ function Test-UserScriptPermissions($Context, $Window, $Model, $Fixture, $Peer) 
             Assert-Regression ([Windows.Automation.AutomationProperties]::GetName($addressBox) -ceq 'PageAddress' -and
                 [Windows.Automation.AutomationProperties]::GetName($list) -ceq 'ManageScriptPermissions') 'permission controls have fixed automation names'
             Assert-Regression ($list.Items.Count -eq 3 -and @($list.Items | Where-Object { $_.Record.Scope.Target -eq $Peer.BaseUrl }).Count -eq 1) 'page shows matching script decisions including cross-origin targets'
+            Assert-Regression (@($list.Items | Where-Object { $_.ScriptName -ceq '网络脚本' }).Count -eq 3) 'permission entries show the localized script title'
             Assert-Regression ($list.View.Columns[2].Header -eq $Window.FindResource('userscript_permissionTarget')) 'permission columns use localized labels'
 
             $list.SelectedItem = $list.Items | Where-Object {
@@ -116,6 +119,7 @@ function Test-UserScriptPermissions($Context, $Window, $Model, $Fixture, $Peer) 
                 $Context.Application.Windows | Where-Object { $_ -is [CefFlashBrowser.Views.Dialogs.UserScriptPermissionDialog] } | Select-Object -First 1
             }
             Wait-Regression $Context { $null -ne (& $findPrompt) } 'cleared permission prompts on the next invocation'
+            Assert-Regression ((& $findPrompt).FindName('message').Text.Contains('网络脚本')) 'permission prompt shows the localized script title'
             Assert-Regression ($Fixture.RequestsFor('/echo') -eq ($requestCount + 1)) 'the repeated prompt waits before sending the request'
             (& $findPrompt).FindName('allowOnceButton').RaiseEvent((New-Object System.Windows.RoutedEventArgs($buttonClick)))
             Wait-UserScriptNetworkMarker $Context $Model.Browser 'data-managed-permission' 'allowed'
@@ -140,6 +144,7 @@ function Test-UserScriptPermissions($Context, $Window, $Model, $Fixture, $Peer) 
         }.GetNewClosure())
         $Window.ViewModel.CurrentBrowser = $Model
     } finally {
+        $Context.LanguageService.SetCurrentLanguage($language)
         Complete-UserScriptTask $Context ($service.Repository.RemoveAsync($otherScript.ScriptKey, $token)) 'remove second tab permissions fixture' | Out-Null
     }
 }
@@ -424,6 +429,7 @@ function Test-UserScriptNetwork($Context) {
         $source = @'
 // ==UserScript==
 // @name CEF network probe
+// @name:zh-CN 网络脚本
 // @match http://127.0.0.1/*
 // @exclude-match http://127.0.0.1/login*
 // @sandbox DOM

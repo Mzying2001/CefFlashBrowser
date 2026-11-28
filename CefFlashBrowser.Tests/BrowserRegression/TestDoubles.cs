@@ -216,6 +216,7 @@ public sealed class RegressionMenuModelProxy : RealProxy
             case "get_Count": result = Commands.Count; break;
             case "GetCommandIdAt": result = Commands[(int)call.Args[0]]; break;
             case "GetLabelAt": result = Labels[(int)call.Args[0]]; break;
+            case "SetLabelAt": Labels[(int)call.Args[0]] = (string)call.Args[1]; break;
             case "IsEnabledAt": result = true; break;
             case "IsCheckedAt": result = Checked.Contains(Commands[(int)call.Args[0]]); break;
             case "GetSubMenuAt":

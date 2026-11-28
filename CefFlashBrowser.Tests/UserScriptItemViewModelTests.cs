@@ -68,6 +68,37 @@ namespace CefFlashBrowser.Tests
         }
 
         [TestMethod]
+        public async Task LocaleChangesUseDraftAndInstalledMetadataWithoutChangingSource()
+        {
+            var source = Source("Default name", "// @name:zh-CN 简体标题\n// @name:zh-TW 繁體標題\n// @name:fr Titre");
+            var item = new UserScriptItemViewModel(source, null, "Default name", true, "zh-CN");
+            Assert.AreEqual("简体标题", item.Name);
+            Assert.AreEqual("简", item.IconInitial);
+
+            item.Source = Source("Unsaved name");
+            item.SetLocale("zh-TW");
+            Assert.AreEqual("繁體標題", item.Name);
+
+            var repository = new UserScriptRepository(new InMemoryUserScriptPersistence());
+            await repository.InitializeAsync(CancellationToken.None);
+            var installation = await repository.InstallAsync(source, null, true, CancellationToken.None);
+            item.AcceptSave(installation, source);
+
+            var changes = new List<string>();
+            item.PropertyChanged += (sender, e) => changes.Add(e.PropertyName);
+            item.SetLocale("fr-FR");
+            Assert.AreEqual("Titre", item.Name);
+            Assert.AreEqual("T", item.IconInitial);
+            CollectionAssert.AreEqual(new[] { nameof(item.Name), nameof(item.IconInitial) }, changes);
+
+            item.SetLocale("de");
+            Assert.AreEqual("Default name", item.Name);
+            Assert.AreEqual(installation.ScriptKey, item.Installation.ScriptKey);
+            Assert.IsTrue(item.IsDirty);
+            Assert.AreEqual(Source("Unsaved name"), item.Source);
+        }
+
+        [TestMethod]
         public async Task SaveAndRepositorySynchronizationRefreshIcons()
         {
             var repository = new UserScriptRepository(new InMemoryUserScriptPersistence());
