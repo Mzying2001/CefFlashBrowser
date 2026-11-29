@@ -474,11 +474,13 @@ function Test-UserScriptMenus($Context) {
     $repository = $Context.UserScriptService.Repository
     $installed = New-Object 'System.Collections.Generic.List[Mzying2001.MonkeySharp.Core.Domain.ScriptKey]'
     $savedDisabled = [CefFlashBrowser.Data.GlobalData]::Settings.DisableBrowserContextMenu
+    $language = $Context.LanguageService.CurrentLanguage
     $window = $null
     $iconFixture = New-Object FaviconHttpFixture
     try {
+        $Context.LanguageService.SetCurrentLanguage('en-US')
         for ($index = 0; $index -lt 5; $index++) {
-            $source = "// ==UserScript==`n// @name Manual $index`n// @match file:///*`n// @run-at context-menu`n// @grant none`n// ==/UserScript==`ndocument.documentElement.setAttribute('data-manual-$index','yes');"
+            $source = "// ==UserScript==`n// @name Manual $index`n// @name:zh-CN 手动脚本 $index`n// @match file:///*`n// @run-at context-menu`n// @grant none`n// ==/UserScript==`ndocument.documentElement.setAttribute('data-manual-$index','yes');"
             $item = Complete-UserScriptTask $Context ($repository.InstallAsync($source, $null, $true, [Threading.CancellationToken]::None)) 'install manual menu fixture'
             $installed.Add($item.ScriptKey)
         }
@@ -486,6 +488,7 @@ function Test-UserScriptMenus($Context) {
         $source = @"
 // ==UserScript==
 // @name Runtime menu
+// @name:zh-CN 脚本菜单
 // @icon a-icon.png
 // @match file:///*
 // @sandbox DOM
@@ -625,6 +628,22 @@ function Test-UserScriptMenus($Context) {
             Wait-Regression $Context {
                 $null -ne $iconImage.Source -and !$iconImage.Source.IsDownloading -and !$groupIcon.HasImageFailed
             } 'toolbar script icon loads successfully'
+            $Context.LanguageService.SetCurrentLanguage('zh-CN')
+            Wait-Regression $Context {
+                $groupTitle.Text -ceq '脚本菜单' -and $groupTitle.ToolTip -ceq '脚本菜单' -and
+                    $groupIcon.DefaultIcon -ceq '脚' -and $runtimeItem.Header -ceq 'Runtime command'
+            } 'an open toolbar updates the script title and initial after a language change'
+
+            $localizedMenu = Complete-UserScriptTask $Context ([UserScriptMenuProbe]::BuildAsync($model.Browser)) 'build script menu after changing language'
+            $manualIndex = $localizedMenu.Labels.IndexOf('手动脚本 0')
+            $groupIndex = $localizedMenu.Labels.IndexOf('脚本菜单')
+            Assert-Regression ($manualIndex -ge 0 -and $groupIndex -ge 0) 'the existing tab localizes both context menu entry types'
+            $submenu = $localizedMenu.SubMenus[$localizedMenu.Commands[$groupIndex]]
+            Assert-Regression ($submenu.Labels[0] -ceq 'Runtime command') 'GM command text remains the text registered by the script'
+            [void](Invoke-JavaScript $Context $model.Browser "document.documentElement.removeAttribute('data-manual-0')")
+            [void](Complete-UserScriptTask $Context ([UserScriptMenuProbe]::InvokeAsync($model.Browser, $localizedMenu.Commands[$manualIndex])) 'invoke localized manual menu')
+            Wait-Regression $Context { (Invoke-JavaScript $Context $model.Browser "document.documentElement.getAttribute('data-manual-0')") -eq 'yes' } 'localized manual menu invokes the original script'
+            $Context.LanguageService.SetCurrentLanguage('en-US')
             Invoke-BrowserCommand $runtimeItem.Command
             Wait-Regression $Context { (Invoke-JavaScript $Context $model.Browser "document.documentElement && document.documentElement.getAttribute('data-runtime-menu')") -eq '1' } 'toolbar GM command callback'
             Invoke-BrowserCommand $frameItem.Command
@@ -813,6 +832,7 @@ GM.registerMenuCommand('Runtime command', function() {
 
         Test-UserScriptContextMenuIcons $Context $model $repository $iconFixture $installed
     } finally {
+        $Context.LanguageService.SetCurrentLanguage($language)
         [CefFlashBrowser.Data.GlobalData]::Settings.DisableBrowserContextMenu = $savedDisabled
         if ($null -ne $window) { $window.ForceCloseWindow() }
         $iconFixture.Dispose()

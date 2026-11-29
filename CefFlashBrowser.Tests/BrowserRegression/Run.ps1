@@ -9,7 +9,7 @@ See README.md for x86 and Release commands.
 param(
     [ValidateSet('x64', 'x86')][string]$Platform = 'x64',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
-    [ValidateSet('All', 'BrowserIcon', 'Favicons', 'DownloadRestart', 'BrowserDownloads', 'DownloadManager', 'Manager', 'UserScriptSettings', 'UserScriptSeams', 'BrowserDisposal', 'UserScripts', 'Loading', 'TabRouting', 'Lifecycle', 'ViewSource', 'Closing', 'Auxiliary', 'Menus', 'ScriptTabs', 'ContextMenu', 'Interactions', 'Downloads', 'Audio', 'Network', 'Frames', 'Recovery', 'TabClosing', 'TabHistory', 'PageSwfs', 'Polyfills', 'PolyfillsDisabled')][string]$Scenario = 'All'
+    [ValidateSet('All', 'AddressBar', 'BrowserIcon', 'Favicons', 'DownloadRestart', 'BrowserDownloads', 'DownloadManager', 'Manager', 'UserScriptSettings', 'UserScriptSeams', 'BrowserDisposal', 'UserScripts', 'Loading', 'TabRouting', 'Lifecycle', 'ViewSource', 'Closing', 'Auxiliary', 'Menus', 'ScriptTabs', 'ContextMenu', 'Interactions', 'Downloads', 'Audio', 'Network', 'Frames', 'Recovery', 'TabClosing', 'TabHistory', 'PageSwfs', 'Polyfills', 'PolyfillsDisabled')][string]$Scenario = 'All'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,8 +51,10 @@ try {
     Initialize-RegressionEnvironment $context
     if ($Scenario -eq 'BrowserIcon') {
         Test-BrowserIconDataUrls $context
+        Test-BrowserIconHttpCache $context
     } elseif ($Scenario -eq 'Favicons') {
         Test-BrowserIconDataUrls $context
+        Test-BrowserIconHttpCache $context -VerifyFailureRetry
         Start-RegressionCef $context
         Test-Favicons $context
     } elseif ($Scenario -eq 'DownloadManager') {
@@ -120,12 +122,16 @@ try {
         Test-ViewSourceMinimal $context
     } elseif ($Scenario -eq 'Lifecycle') {
         Start-RegressionCef $context
+        Test-NavigationBeforeHosting $context
         Test-BrowserCloseDuringInitialization $context
         Test-AuxiliaryBeforeShow $context
         Test-CloseAllBrowsers $context
     } elseif ($Scenario -eq 'TabRouting') {
         Start-RegressionCef $context
         Test-BrowserTabNewPageRouting $context
+    } elseif ($Scenario -eq 'AddressBar') {
+        Start-RegressionCef $context
+        Test-BrowserAddressBarSearch $context
     } elseif ($Scenario -eq 'TabHistory') {
         Start-RegressionCef $context
         Test-BrowserTabHistory $context
@@ -148,6 +154,7 @@ try {
         Test-LanguageService $context
         Test-LanguageSelectors $context
         Test-BrowserIconDataUrls $context
+        Test-BrowserIconHttpCache $context
         Test-FavoritesService $context
         Test-FavoritesManagerReorder $context
         Test-ProxySettings $context

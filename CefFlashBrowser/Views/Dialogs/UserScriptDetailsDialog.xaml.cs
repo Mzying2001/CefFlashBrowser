@@ -16,16 +16,17 @@ namespace CefFlashBrowser.Views.Dialogs
             InitializeComponent();
         }
 
-        internal void SetScript(UserScriptItemViewModel script)
+        internal void SetScript(UserScriptItemViewModel script, string locale)
         {
             var metadata = new UserScriptMetadataParser().Parse(script.Source ?? string.Empty).Metadata;
-            var name = string.IsNullOrWhiteSpace(metadata?.Name) ? script.Name : metadata.Name;
+            var localizedName = metadata?.GetLocalizedName(locale);
+            var name = string.IsNullOrWhiteSpace(localizedName) ? script.GetName(locale) : localizedName;
 
             scriptName.Text = name;
             scriptIcon.FaviconUrl = UserScriptItemViewModel.ResolveIconUrl(metadata, script.Origin);
             scriptIcon.DefaultIcon = UserScriptItemViewModel.GetIconInitial(name);
             SetOptionalText(scriptVersion, metadata?.Version);
-            SetOptionalText(scriptDescription, metadata?.Description);
+            SetOptionalText(scriptDescription, metadata?.GetLocalizedDescription(locale));
 
             if (metadata == null)
             {

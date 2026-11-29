@@ -27,6 +27,9 @@
 
 function Test-NavigationBeforeHosting($Context) {
     $browser = New-Object CefFlashBrowser.WinformCefSharp4WPF.ChromiumWebBrowser
+    $model = New-Object CefFlashBrowser.ViewModels.BrowserWindowViewModel
+    $tab = $model.CurrentBrowser
+    $tab.Browser = $browser
     $window = New-Object System.Windows.Window
     $window.Width = 800
     $window.Height = 600
@@ -51,6 +54,9 @@ function Test-NavigationBeforeHosting($Context) {
         Assert-Regression ($browser.Address -eq $Context.AuxiliarySecondAddress) 'unhosted browser retains the latest requested address'
         $nativeAddress = $browser.GetBrowser().MainFrame.Url
         Assert-Regression ($nativeAddress -ne $Context.AuxiliaryAddress -and $nativeAddress -ne $Context.AuxiliarySecondAddress) 'navigation waits for a native parent even after CEF initialization'
+        Assert-Regression (!$tab.HasDocument -and !$browser.IsLoading -and !$browser.CanExecuteJavascriptInMainFrame) 'unhosted browser has no page activity'
+        Invoke-BrowserCommand $model.ToggleFullscreenCommand $tab
+        Assert-Regression $model.Fullscreen 'window fullscreen is available before the first navigation'
 
         $window.Show()
         Wait-Regression $Context { $browser.Title -eq 'Second auxiliary page' } 'hosting starts the pending navigation'
@@ -139,8 +145,12 @@ function Test-UserScriptSeams($Context) {
         $preparation = $probe.Host.PrepareAsync([Threading.CancellationToken]::None)
         Assert-Regression (!$preparation.IsCompleted) 'preparation waits asynchronously for native creation'
         $window.Show()
-        Wait-Regression $Context { $preparation.IsCompleted -and $probe.Navigations -eq 1 } 'userscript preparation before first navigation'
+        Wait-Regression $Context { $browser.IsBrowserInitialized } 'seam native browser initializes'
+        # Start the renderer so CDP can prepare the page before the queued navigation.
+        $browser.LoadInitialBlank()
+        Wait-Regression $Context { $preparation.IsCompleted } 'userscript preparation before first navigation'
         [void]$preparation.GetAwaiter().GetResult()
+        Wait-Regression $Context { $probe.Navigations -eq 1 } 'queued first navigation starts once'
         Assert-Regression (!$probe.Host.IsLatePreparation) 'userscript host prepares before business navigation'
         $read = $probe.ReadAsync($browser)
         Wait-Regression $Context { $read.IsCompleted } 'worker readiness and native audio polling'

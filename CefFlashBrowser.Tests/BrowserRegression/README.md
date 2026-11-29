@@ -25,6 +25,8 @@ For x86, build and run with the matching 32-bit PowerShell process:
 
 To test Release, build with `-p:Configuration=Release` and pass `-Configuration Release` to the runner. Defaults are `-Platform x64 -Configuration Debug`.
 
+Run `Run.ps1 -Scenario AddressBar` to verify real Enter and Ctrl+Enter input in the address bar. The check intercepts search navigation before it reaches the network.
+
 Download checks can be run independently with `Run.ps1 -Scenario DownloadManager`, `-Scenario BrowserDownloads`, or `-Scenario Downloads` for the userscript contract. They cover the shared window and destination dialog, native keyboard entry, actual file bytes, pause/resume, POST and Blob sources, background native ownership, and file actions. The default suite includes these scenarios.
 
 Run `Run.ps1 -Scenario DownloadRestart` separately for cross-process recovery. It starts an isolated HTTP fixture and two hidden STA PowerShell processes against the same temporary download profile and CEF cache. The first process saves unfinished browser and manual tasks before shutdown. The second restores them, verifies the persisted Range offsets and cookies, and compares the final files with the fixture payload. All profiles, files and process logs remain under the printed temporary directory.
@@ -85,7 +87,7 @@ When adding checks, put the scenario in the relevant scenario file and register 
 ## Userscript dependency baseline
 
 Run `Dependencies.ps1` in a fresh architecture-matched STA Windows PowerShell process after building.
-It validates MonkeySharp 5.0.0, the CefSharp 87.1.132 reference, typed JSON, embedded bridge assets,
+It validates MonkeySharp 5.1.0, the CefSharp 87.1.132 reference, typed JSON, embedded bridge assets,
 and AvalonEdit with its embedded JavaScript definition (loaded through Costura in Release)
 without starting CEF. Pass `-Platform x86` or `-Configuration Release` as appropriate;
 `-ApplicationPath` also supports an extracted release. Dependencies must resolve from that output

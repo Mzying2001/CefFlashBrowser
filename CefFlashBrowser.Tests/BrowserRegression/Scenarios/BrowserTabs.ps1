@@ -82,6 +82,7 @@ function Assert-FirstHistoryEntry($Context, $Browser, [string]$Address) {
 }
 
 function Test-BrowserTabsBeforeShow($Context) {
+    Test-NewTabSettingsMigration $Context
     $window = New-Object CefFlashBrowser.Views.BrowserWindow
     $model = $window.ViewModel
     $first = $model.CurrentBrowser
@@ -119,7 +120,69 @@ function Test-BrowserTabsBeforeShow($Context) {
     $window.Close()
     Assert-Regression ($model.Browsers.Count -eq 0) 'closing before Show removes all unrealized tabs'
     $window.ForceCloseWindow()
+    Test-BrowserNewTabAddressBeforeShow
     Test-BrowserTabOpenersBeforeShow $Context
+}
+
+function Test-NewTabSettingsMigration($Context) {
+    $globalDataType = [CefFlashBrowser.Data.GlobalData]
+    $privateStatic = [Reflection.BindingFlags]'Static,NonPublic'
+    $settingsField = $globalDataType.GetField('<Settings>k__BackingField', $privateStatic)
+    $pathField = $globalDataType.GetField('<SettingsPath>k__BackingField', $privateStatic)
+    $savedSettings = [CefFlashBrowser.Data.GlobalData]::Settings
+    $savedPath = [CefFlashBrowser.Data.GlobalData]::SettingsPath
+    $path = Join-Path $Context.TemporaryPath 'versioned-settings.json'
+    $legacyJson = '{"SettingsVersion":1,"NewTabAddress":"about:blank"}'
+    try {
+        $pathField.SetValue($null, $path)
+        [IO.File]::WriteAllText($path, $legacyJson, [Text.Encoding]::UTF8)
+        [CefFlashBrowser.Data.GlobalData]::InitSettings()
+        $settings = [CefFlashBrowser.Data.GlobalData]::Settings
+        Assert-Regression ($settings.SettingsVersion -eq 2 -and $null -eq $settings.NewTabAddress) 'startup upgrades the version 1 blank new-tab address in memory'
+        Assert-Regression ([IO.File]::ReadAllText($path) -ceq $legacyJson) 'loading leaves the settings file intact until normal saving'
+
+        Assert-Regression ([CefFlashBrowser.Data.GlobalData]::SaveSettings()) 'upgraded settings save successfully'
+        $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json
+        Assert-Regression ($saved.SettingsVersion -eq 2 -and $null -eq $saved.NewTabAddress) 'normal saving writes the upgraded settings version and address'
+
+        $settings.NewTabAddress = 'about:blank'
+        Assert-Regression ([CefFlashBrowser.Data.GlobalData]::SaveSettings()) 'versioned settings save an explicit blank new-tab address'
+        [CefFlashBrowser.Data.GlobalData]::InitSettings()
+        $reloaded = [CefFlashBrowser.Data.GlobalData]::Settings
+        Assert-Regression ($reloaded.SettingsVersion -eq 2 -and $reloaded.NewTabAddress -ceq 'about:blank') 'startup preserves an explicit blank new-tab address in version 2 settings'
+    } finally {
+        $settingsField.SetValue($null, $savedSettings)
+        $pathField.SetValue($null, $savedPath)
+    }
+}
+
+function Test-BrowserNewTabAddressBeforeShow {
+    $settings = [CefFlashBrowser.Data.GlobalData]::Settings
+    $savedAddress = $settings.NewTabAddress
+    $savedEngine = $settings.SearchEngine
+    $window = New-Object CefFlashBrowser.Views.BrowserWindow
+    try {
+        $model = $window.ViewModel
+        foreach ($case in @(
+            @{ Address = [NullString]::Value; Engine = 'Bing'; Expected = 'https://www.bing.com/'; Description = 'unset address opens the selected search engine homepage' },
+            @{ Address = [NullString]::Value; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/'; Description = 'changing the search engine applies to the next tab' },
+            @{ Address = ''; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/'; Description = 'empty address opens the search engine homepage' },
+            @{ Address = '   '; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/'; Description = 'whitespace-only address opens the search engine homepage' },
+            @{ Address = 'https://example.test/pinned'; Engine = 'DuckDuckGo'; Expected = 'https://example.test/pinned'; Description = 'fixed URL takes precedence over the search engine homepage' },
+            @{ Address = 'about:blank'; Engine = 'DuckDuckGo'; Expected = 'about:blank'; Description = 'fixed blank page takes precedence over the search engine homepage' },
+            @{ Address = 'about:blank'; Engine = 'DuckDuckGo'; Parameter = 'https://example.test/explicit'; Expected = 'https://example.test/explicit'; Description = 'explicit command address takes precedence over the fixed page' }
+        )) {
+            $settings.NewTabAddress = $case.Address
+            $settings.SearchEngine = $case.Engine
+            Invoke-BrowserCommand $model.AddBrowserCommand $case['Parameter']
+            $tab = $model.CurrentBrowser
+            Assert-Regression ($tab.Address -ceq $case.Expected -and $null -eq $tab.Browser) $case.Description
+        }
+    } finally {
+        $settings.NewTabAddress = $savedAddress
+        $settings.SearchEngine = $savedEngine
+        $window.ForceCloseWindow()
+    }
 }
 
 function Test-BrowserTabOpenersBeforeShow($Context) {
@@ -186,6 +249,7 @@ function Test-BrowserTabOpenersBeforeShow($Context) {
 }
 
 function Test-BrowserTabs($Context) {
+    Test-BrowserAddressBarSearch $Context
     Test-BrowserTabStrip $Context
     Test-BrowserTabAdaptiveWidth $Context
     Test-BrowserTabStripSettings $Context
@@ -257,6 +321,60 @@ function Set-TabKeyboardFocus($Context, $Window, [switch]$Address) {
             [RegressionKeyboard]::HasFocus($hostBrowser.GetWindowHandle()) -and
             (Invoke-JavaScript $Context $browser 'document.hasFocus()')
         } 'keyboard test page has native focus'
+    }
+}
+
+function Test-BrowserAddressBarSearch($Context) {
+    $settings = [CefFlashBrowser.Data.GlobalData]::Settings
+    $savedEngine = $settings.SearchEngine
+    $savedNavigationType = $settings.NavigationType
+    $savedUserScripts = $settings.EnableUserScripts
+    $window = $null
+    $controlHeld = $false
+    try {
+        $settings.SearchEngine = [CefFlashBrowser.Models.SearchEngine]::DuckDuckGo
+        $settings.NavigationType = [CefFlashBrowser.Models.NavigationType]::NavigateOnly
+        $settings.EnableUserScripts = $false
+        $window = New-RegressionWindow $Context
+        $model = $window.ViewModel
+        $tab = $model.CurrentBrowser
+        $browser = $tab.Browser
+
+        Set-TabKeyboardFocus $Context $window -Address
+        $address = $window.FindName('addressTextBox')
+        $address.SetCurrentValue([System.Windows.Controls.TextBox]::TextProperty, $Context.AuxiliaryAddress)
+        [RegressionKeyboard]::PressKey(0x0D)
+        Wait-Regression $Context {
+            $browser.Address -ceq $Context.AuxiliaryAddress -and $browser.Title -eq 'Auxiliary regression' -and !$browser.IsLoading
+        } 'plain Enter navigates directly from the address bar' 5
+
+        $handler = New-Object RegressionAddressBarRequestHandler
+        $browser.RequestHandler = $handler
+        Set-TabKeyboardFocus $Context $window -Address
+        [RegressionKeyboard]::SetKey(0x11, $false)
+        $controlHeld = $true
+        Wait-Regression $Context {
+            [System.Windows.Input.Keyboard]::Modifiers -eq [System.Windows.Input.ModifierKeys]::Control
+        } 'Ctrl is held for the address-bar search'
+
+        $address.SetCurrentValue([System.Windows.Controls.TextBox]::TextProperty, '   ')
+        [RegressionKeyboard]::PressKey(0x0D)
+        $settled = [Diagnostics.Stopwatch]::StartNew()
+        Wait-Regression $Context { $settled.ElapsedMilliseconds -ge 200 } 'address bar processes Ctrl+Enter with blank input'
+        Assert-Regression ($browser.Address -ceq $Context.AuxiliaryAddress -and $null -eq $handler.RequestedUrl) 'Ctrl+Enter ignores whitespace-only input'
+
+        $address.SetCurrentValue([System.Windows.Controls.TextBox]::TextProperty, '  https://example.com/路径?q=a+b&x=1  ')
+        [RegressionKeyboard]::PressKey(0x0D)
+        Wait-Regression $Context { $null -ne $handler.RequestedUrl } 'Ctrl+Enter submits a search navigation in the current tab' 5
+        $expectedUrl = 'https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%2F%E8%B7%AF%E5%BE%84%3Fq%3Da%2Bb%26x%3D1'
+        Assert-Regression ($handler.RequestedUrl -ceq $expectedUrl) 'Ctrl+Enter searches the trimmed, encoded URL text using the configured engine'
+        Assert-Regression ($model.CurrentBrowser -eq $tab -and $model.Browsers.Count -eq 1) 'search keeps the current tab selected without opening another tab'
+    } finally {
+        if ($controlHeld) { [RegressionKeyboard]::SetKey(0x11, $true) }
+        if ($null -ne $window) { $window.ForceCloseWindow() }
+        $settings.SearchEngine = $savedEngine
+        $settings.NavigationType = $savedNavigationType
+        $settings.EnableUserScripts = $savedUserScripts
     }
 }
 
@@ -485,6 +603,8 @@ function Invoke-TabMenuItem($Menu, [int]$Index) {
 function Test-BrowserTabContextMenu($Context) {
     $settings = [CefFlashBrowser.Data.GlobalData]::Settings
     $savedBehavior = $settings.NewPageBehavior
+    $savedAddress = $settings.NewTabAddress
+    $savedEngine = $settings.SearchEngine
     $savedShortcuts = $settings.DisableBrowserShortcuts
     $savedTabStrip = $settings.AlwaysShowTabStrip
     $savedLanguage = $Context.LanguageService.CurrentLanguage
@@ -576,6 +696,7 @@ function Test-BrowserTabContextMenu($Context) {
         $model.CloseBrowser($duplicate)
         Wait-Regression $Context { $model.Browsers.Count -eq 2 } 'shortcut-created tab closes'
 
+        $settings.NewTabAddress = 'about:blank'
         $menu = Open-TabContextMenu $Context $window $source
         $existing = @($Context.Application.Windows)
         Invoke-TabMenuItem $menu 7
@@ -586,10 +707,47 @@ function Test-BrowserTabContextMenu($Context) {
         $child[0].ForceCloseWindow()
         foreach ($address in @($null, '')) {
             $existing = @($Context.Application.Windows)
-            Invoke-BrowserCommand $model.NewBrowserWindowCommand $address
+            Invoke-BrowserCommand $model.OpenTabInNewWindowCommand $address
             $child = @($Context.Application.Windows | Where-Object { !$existing.Contains($_) })
-            Assert-Regression ($child.Count -eq 1 -and $child[0].ViewModel.CurrentBrowser.Address -eq 'about:blank') 'new window command defaults empty addresses to a blank page'
+            Assert-Regression ($child.Count -eq 1 -and $child[0].ViewModel.CurrentBrowser.Address -eq 'about:blank') 'open tab in new window defaults empty addresses to a blank page'
             $child[0].ForceCloseWindow()
+        }
+
+        $menu = Open-BrowserActionsMenu $Context $window
+        $newWindowItem = @($menu.Items | Where-Object {
+            $_ -is [System.Windows.Controls.MenuItem] -and $_.Header -eq $Context.LanguageService.GetString('browser_newBrowserWindow')
+        })
+        $shortcut = @($window.InputBindings | Where-Object {
+            $_.Key -eq [System.Windows.Input.Key]::N -and $_.Modifiers -eq [System.Windows.Input.ModifierKeys]::Control
+        })
+        Assert-Regression ($newWindowItem.Count -eq 1 -and $shortcut.Count -eq 1) 'actions menu and Ctrl+N each offer one new window command'
+        $entries = @(
+            @{ Name = 'actions menu'; Command = $newWindowItem[0].Command; Parameter = $newWindowItem[0].CommandParameter },
+            @{ Name = 'Ctrl+N'; Command = $shortcut[0].Command; Parameter = $shortcut[0].CommandParameter }
+        )
+        $menu.IsOpen = $false
+
+        foreach ($entry in $entries) {
+            Assert-Regression ($entry.Command -eq $model.NewBrowserWindowCommand -and $null -eq $entry.Parameter) `
+                "$($entry.Name) opens a new window without passing a tab address"
+            foreach ($case in @(
+                @{ Address = $Context.AuxiliarySecondAddress; Engine = 'Bing'; Expected = $Context.AuxiliarySecondAddress },
+                @{ Address = 'about:blank'; Engine = 'Bing'; Expected = 'about:blank' },
+                @{ Address = [NullString]::Value; Engine = 'Bing'; Expected = 'https://www.bing.com/' },
+                @{ Address = ''; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/' },
+                @{ Address = '   '; Engine = 'DuckDuckGo'; Expected = 'https://duckduckgo.com/' }
+            )) {
+                $settings.NewTabAddress = $case.Address
+                $settings.SearchEngine = $case.Engine
+                $existing = @($Context.Application.Windows)
+                Invoke-BrowserCommand $entry.Command $entry.Parameter
+                $child = @($Context.Application.Windows | Where-Object { !$existing.Contains($_) })
+                Assert-Regression ($child.Count -eq 1 -and $child[0] -is [CefFlashBrowser.Views.BrowserWindow] -and
+                    $child[0].ViewModel.Browsers.Count -eq 1 -and $child[0].ViewModel.CurrentBrowser.Address -ceq $case.Expected -and
+                    $model.CurrentBrowser -eq $source -and $source.Address -ceq $Context.AuxiliaryAddress) `
+                    "$($entry.Name) opens $($case.Expected) in a new window and preserves the source tab"
+                $child[0].ForceCloseWindow()
+            }
         }
 
         $settings.DisableBrowserShortcuts = $true
@@ -608,6 +766,8 @@ function Test-BrowserTabContextMenu($Context) {
         if ($null -ne $menu) { $menu.IsOpen = $false }
         $Context.LanguageService.SetCurrentLanguage($savedLanguage)
         $settings.NewPageBehavior = $savedBehavior
+        $settings.NewTabAddress = $savedAddress
+        $settings.SearchEngine = $savedEngine
         $settings.DisableBrowserShortcuts = $savedShortcuts
         $settings.AlwaysShowTabStrip = $savedTabStrip
         foreach ($created in @($Context.Application.Windows | Where-Object { !$beforeWindows.Contains($_) })) {

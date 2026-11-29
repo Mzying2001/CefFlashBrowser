@@ -24,6 +24,8 @@ namespace CefFlashBrowser.ViewModels
         private readonly Func<string, string> _text;
         private readonly Action<UserScriptItemViewModel, Guid, UserScriptInstallation> _acceptUpdate;
         private readonly CancellationTokenSource _lifetime;
+        private readonly Func<string> _getLocale;
+        private readonly string _locale;
         private bool _disposed;
 
         private ListCollectionView _rowsView;
@@ -74,12 +76,14 @@ namespace CefFlashBrowser.ViewModels
         public UserScriptBatchUpdateViewModel(ObservableCollection<UserScriptItemViewModel> scripts,
             IUserScriptRepository repository, Func<string, CancellationToken, Task<string>> fetchSource,
             Func<string, string> text, Action<UserScriptItemViewModel, Guid, UserScriptInstallation> acceptUpdate,
-            CancellationToken token)
+            CancellationToken token, Func<string> getLocale)
         {
             _scripts = scripts;
             _createOperation = () => new UserScriptUpdateOperation(repository, fetchSource);
             _text = text;
             _acceptUpdate = acceptUpdate;
+            _getLocale = getLocale;
+            _locale = getLocale();
             _lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
 
             CheckAllCommand = new DelegateCommand(async () => await CheckAllAsync())
@@ -209,13 +213,14 @@ namespace CefFlashBrowser.ViewModels
 
         public Task UpdateAllAsync() => RunAsync(async token =>
         {
+            var locale = _getLocale();
             var pending = _rows.Where(row => MatchesFilter(row) && row.HasUpdate && EnsureCurrent(row, row.Check))
                 .Select(row => new
                 {
                     Row = row,
                     Check = row.Check,
                     Confirmation = new UserScriptUpdateConfirmationEntry(
-                        row.Name, row.CurrentVersion, row.Check.AvailableVersion, row.Item.IsDirty)
+                        row.Item.GetName(locale), row.CurrentVersion, row.Check.AvailableVersion, row.Item.IsDirty)
                 }).ToArray();
 
             if (pending.Length == 0)
@@ -342,7 +347,7 @@ namespace CefFlashBrowser.ViewModels
                 if (existing == null)
                 {
                     item.PropertyChanged += InstallationChanged;
-                    _rows.Insert(index, new UserScriptBatchUpdateRow(item, _text("userScriptBatchUpdate_check")));
+                    _rows.Insert(index, new UserScriptBatchUpdateRow(item, _text("userScriptBatchUpdate_check"), _locale));
                 }
                 else if (_rows[index] != existing)
                 {
@@ -428,16 +433,17 @@ namespace CefFlashBrowser.ViewModels
     internal sealed class UserScriptBatchUpdateRow : ViewModelBase
     {
         private readonly string _checkLabel;
+        private readonly string _locale;
         private UserScriptInstallation _installation;
 
         internal UserScriptItemViewModel Item { get; }
         internal UserScriptUpdateCheckResult Check { get; private set; }
         internal bool HasUpdate => Check?.Status == UserScriptUpdateStatus.Available;
 
-        public string Name => Item.Name;
+        public string Name => Item.GetName(_locale);
         public string CurrentVersion => Item.Version;
         public string IconUrl => Item.IconUrl;
-        public string IconInitial => Item.IconInitial;
+        public string IconInitial => UserScriptItemViewModel.GetIconInitial(Name);
 
         private bool _isChecking;
         public bool IsChecking
@@ -456,11 +462,12 @@ namespace CefFlashBrowser.ViewModels
         private string _statusDetail;
         public string StatusDetail => _statusDetail;
 
-        public UserScriptBatchUpdateRow(UserScriptItemViewModel item, string checkLabel)
+        public UserScriptBatchUpdateRow(UserScriptItemViewModel item, string checkLabel, string locale)
         {
             Item = item;
             _installation = item.Installation;
             _checkLabel = checkLabel;
+            _locale = locale;
         }
 
         internal bool RefreshInstallation()

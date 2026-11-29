@@ -51,7 +51,7 @@ namespace CefFlashBrowser.Browser.UserScripts
 
                     var language = SimpleIoc.Global.GetInstance<LanguageService>();
                     var message = language.GetFormattedString("userscript_permissionMessage",
-                        request.Installation.Definition.Metadata.Name, scope.Kind, scope.Target);
+                        request.Installation.Definition.Metadata.GetLocalizedName(language.CurrentLocale), scope.Kind, scope.Target);
 
                     window = WindowManager.CreateUserScriptPermissionDialog(message);
                     // An owner can disappear while another tab still waits on the

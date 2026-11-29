@@ -139,6 +139,22 @@ public static class RegressionKeyboard
     }
 }
 
+public sealed class RegressionAddressBarRequestHandler : CefFlashBrowser.FlashBrowser.Handlers.RequestHandler
+{
+    private volatile string _requestedUrl;
+    public string RequestedUrl { get { return _requestedUrl; } }
+
+    public override bool OnBeforeBrowse(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame,
+        IRequest request, bool userGesture, bool isRedirect)
+    {
+        if (!frame.IsMain)
+            return false;
+
+        _requestedUrl = request.Url;
+        return true;
+    }
+}
+
 public sealed class RegressionContextMenuParamsProxy : RealProxy
 {
     public string SelectionText = "";
@@ -200,6 +216,7 @@ public sealed class RegressionMenuModelProxy : RealProxy
             case "get_Count": result = Commands.Count; break;
             case "GetCommandIdAt": result = Commands[(int)call.Args[0]]; break;
             case "GetLabelAt": result = Labels[(int)call.Args[0]]; break;
+            case "SetLabelAt": Labels[(int)call.Args[0]] = (string)call.Args[1]; break;
             case "IsEnabledAt": result = true; break;
             case "IsCheckedAt": result = Checked.Contains(Commands[(int)call.Args[0]]); break;
             case "GetSubMenuAt":

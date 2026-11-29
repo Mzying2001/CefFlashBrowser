@@ -23,12 +23,14 @@ namespace CefFlashBrowser.ViewModels
         public DelegateCommand ShowMainWindowCommand { get; set; }
         public DelegateCommand ViewSourceCommand { get; set; }
         public DelegateCommand OpenInDefaultBrowserCommand { get; set; }
+        public DelegateCommand SearchAddressCommand { get; }
         public DelegateCommand CreateShortcutCommand { get; set; }
         public DelegateCommand AddFavoriteCommand { get; set; }
         public DelegateCommand ToggleLoadingStateCommand { get; set; }
         public DelegateCommand OpenInSwfPlayerCommand { get; set; }
         public DelegateCommand DownloadPageSwfCommand { get; set; }
         public DelegateCommand NewBrowserWindowCommand { get; set; }
+        public DelegateCommand OpenTabInNewWindowCommand { get; set; }
         public DelegateCommand AddBrowserCommand { get; set; }
         public DelegateCommand CloseBrowserCommand { get; set; }
         public DelegateCommand CloseOtherBrowsersCommand { get; set; }
@@ -137,6 +139,17 @@ namespace CefFlashBrowser.ViewModels
             WindowManager.OpenInDefaultBrowser(url);
         }
 
+        private void SearchAddress(string text)
+        {
+            var current = CurrentBrowser;
+            var browser = current?.Browser;
+
+            if (IsClosing || string.IsNullOrWhiteSpace(text) || browser == null || current.IsClosing || browser.IsDisposed)
+                return;
+
+            browser.Load(UrlHelper.GetSearchUrl(GlobalData.Settings.SearchEngine, text.Trim()));
+        }
+
         private static bool IsBrowserReady(BrowserViewModel browser)
         {
             return browser?.IsBrowserReady() ?? false;
@@ -224,8 +237,11 @@ namespace CefFlashBrowser.ViewModels
             }
             else
             {
-                _ = WinformCefSharp4WPF.CefBrowserNavigation.RunAsync(
-                    webBrowser, nativeBrowser => nativeBrowser.Reload(false));
+                _ = WinformCefSharp4WPF.CefBrowserNavigation.RunAsync(webBrowser, nativeBrowser =>
+                {
+                    if (nativeBrowser.GetHost()?.GetVisibleNavigationEntry()?.IsValid == true)
+                        nativeBrowser.Reload(false);
+                });
             }
         }
 
@@ -262,6 +278,14 @@ namespace CefFlashBrowser.ViewModels
                 if (host != null && !host.IsDisposed)
                     host.StartDownload(resource.Url);
             });
+        }
+
+        private void NewBrowserWindowCommandImpl()
+        {
+            if (!IsClosing)
+            {
+                WindowManager.ShowBrowser(GetDefaultNewTabAddress());
+            }
         }
 
         public void NewBrowserWindow(string url)
@@ -318,8 +342,17 @@ namespace CefFlashBrowser.ViewModels
         {
             if (!IsClosing)
             {
-                AddBrowser(address ?? GlobalData.Settings.NewTabAddress);
+                AddBrowser(address ?? GetDefaultNewTabAddress());
             }
+        }
+
+        private static string GetDefaultNewTabAddress()
+        {
+            var settings = GlobalData.Settings;
+            var configuredAddress = settings.NewTabAddress;
+
+            return string.IsNullOrWhiteSpace(configuredAddress)
+                ? UrlHelper.GetSearchEngineHomepage(settings.SearchEngine) : configuredAddress;
         }
 
         public void CloseBrowser(BrowserViewModel browser)
@@ -529,12 +562,14 @@ namespace CefFlashBrowser.ViewModels
             ShowMainWindowCommand = new DelegateCommand(ShowMainWindow);
             ViewSourceCommand = new DelegateCommand<BrowserViewModel>(ViewSource);
             OpenInDefaultBrowserCommand = new DelegateCommand<string>(OpenInDefaultBrowser);
+            SearchAddressCommand = new DelegateCommand<string>(SearchAddress);
             CreateShortcutCommand = new DelegateCommand<BrowserViewModel>(CreateShortcut);
             AddFavoriteCommand = new DelegateCommand<BrowserViewModel>(AddFavorite);
             ToggleLoadingStateCommand = new DelegateCommand<BrowserViewModel>(ToggleLoadingState);
             OpenInSwfPlayerCommand = new DelegateCommand<SwfResourceRecord>(OpenPageSwf);
             DownloadPageSwfCommand = new DelegateCommand<SwfResourceRecord>(DownloadPageSwf);
-            NewBrowserWindowCommand = new DelegateCommand<string>(NewBrowserWindow);
+            NewBrowserWindowCommand = new DelegateCommand(NewBrowserWindowCommandImpl);
+            OpenTabInNewWindowCommand = new DelegateCommand<string>(NewBrowserWindow);
             AddBrowserCommand = new DelegateCommand<string>(AddBrowserCommandImpl);
             CloseBrowserCommand = new DelegateCommand<BrowserViewModel>(CloseBrowser);
             CloseOtherBrowsersCommand = new DelegateCommand<BrowserViewModel>(CloseOtherBrowsers);

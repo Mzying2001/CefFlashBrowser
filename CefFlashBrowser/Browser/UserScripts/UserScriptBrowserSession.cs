@@ -2,6 +2,7 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.FlashBrowser;
 using CefFlashBrowser.Log;
 using CefFlashBrowser.Models.UserScripts;
+using CefFlashBrowser.Services;
 using CefFlashBrowser.Services.UserScripts;
 using CefFlashBrowser.Services.Downloads;
 using CefFlashBrowser.Services.UserScripts.Persistence;
@@ -13,6 +14,7 @@ using Mzying2001.MonkeySharp.Core.Apis;
 using Mzying2001.MonkeySharp.Core.Domain;
 using Mzying2001.MonkeySharp.Core.Repository;
 using Mzying2001.MonkeySharp.Core.Runtime;
+using SimpleMvvm.Ioc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -181,8 +183,9 @@ namespace CefFlashBrowser.Browser.UserScripts
                 installation => Log(LogLevel.Info, "MSR215_EXECUTION_WORLD_UNAVAILABLE tab=" + _model.BrowserId + " script=" + installation.ScriptKey));
 
             var applicationMenu = _browser.MenuHandler as Handlers.ContextMenuHandler;
+            var language = SimpleIoc.Global.GetInstance<LanguageService>();
 
-            _menus = new UserScriptMenuService(_model, _dispatcher, _service.Repository, () => _host,
+            _menus = new UserScriptMenuService(_model, _dispatcher, _service.Repository, () => _host, language,
                 () => Log(LogLevel.Warning, "Userscript menu callback failed for tab " + _model.BrowserId));
 
             if (_tabState == null)
@@ -193,6 +196,7 @@ namespace CefFlashBrowser.Browser.UserScripts
 
             var options = new CefSharpHostOptions
             {
+                ContextMenuCultureName = language.CurrentLocale,
                 TrustedPageWorld = trusted,
                 // This application only creates the normal global CEF context.
                 IsIncognito = context => false,
@@ -221,7 +225,8 @@ namespace CefFlashBrowser.Browser.UserScripts
 
             _contextMenu = new UserScriptContextMenuHandler(_browser.MenuHandler, _menus,
                 () => applicationMenu?.LastMenuItemCount ?? 0,
-                () => Log(LogLevel.Warning, "Userscript native menu limit reached for tab " + _model.BrowserId), _host, _service.GetMenuIcon);
+                () => Log(LogLevel.Warning, "Userscript native menu limit reached for tab " + _model.BrowserId),
+                _host, key => _service.GetContextMenuPresentation(key, language.CurrentLocale));
 
             _browser.MenuHandler = _contextMenu;
         }
