@@ -261,6 +261,7 @@ function Test-BrowserTabs($Context) {
     Test-BrowserTabFullscreen $Context
     Test-BrowserTabNewPageRouting $Context
     Test-BrowserTabSelection $Context
+    Test-DockedDevToolsAfterTabClose $Context
     Test-BrowserTabCloseKeyboard $Context
     Test-BrowserTabCloseKeyboardCancellation $Context
     Test-BrowserTabCloseFocusChanges $Context
@@ -1469,6 +1470,118 @@ function Test-BrowserTabSelection($Context) {
         Assert-Regression ($null -eq $model.CurrentBrowser -and !$model.Fullscreen -and $third.Browser.IsDisposed) 'final tab close clears selection and fullscreen and releases CEF'
     } finally {
         $window.ForceCloseWindow()
+    }
+}
+
+function Invoke-DockedDevToolsMenuItem($Context, $Window, $Tab) {
+    $menu = Open-BrowserActionsMenu $Context $Window
+    try {
+        $item = $menu.Items | Where-Object {
+            $_ -is [System.Windows.Controls.MenuItem] -and $_.Command -eq $Window.ViewModel.ToggleDevToolsCommand
+        }
+        Assert-Regression ([object]::ReferenceEquals($item.CommandParameter, $Tab)) 'DevTools menu targets the surviving tab'
+        Invoke-TabMenuItem $menu ($menu.Items.IndexOf($item))
+    } finally {
+        $menu.IsOpen = $false
+    }
+}
+
+function Get-TabNativeClientWidth([IntPtr]$Handle) {
+    $rect = New-Object CefFlashBrowser.Utils.Win32+RECT
+    if (![CefFlashBrowser.Utils.Win32]::GetClientRect($Handle, [ref]$rect)) {
+        throw 'Could not read the native browser client rectangle.'
+    }
+    return ($rect.right - $rect.left)
+}
+
+function Test-DockedDevToolsAfterTabClose($Context) {
+    $settings = [CefFlashBrowser.Data.GlobalData]::Settings
+    $savedIntegrated = $settings.EnableIntegratedDevTools
+    $savedWidth = $settings.IntegratedDevToolsWidth
+    $settings.EnableIntegratedDevTools = $true
+    try {
+        foreach ($closeFirst in @($true, $false)) {
+            $order = if ($closeFirst) { 'close A first' } else { 'close B first' }
+            $settings.IntegratedDevToolsWidth = 350
+            $window = New-RegressionWindow $Context
+            try {
+                $model = $window.ViewModel
+                $first = $model.CurrentBrowser
+                $second = New-RegressionTab $Context $window
+                $closed = if ($closeFirst) { $first } else { $second }
+                $surviving = if ($closeFirst) { $second } else { $first }
+                $model.CloseBrowser($closed)
+                Wait-Regression $Context {
+                    $model.Browsers.Count -eq 1 -and $closed.IsClosed -and $closed.Browser.IsDisposed -and
+                    [object]::ReferenceEquals($model.CurrentBrowser, $surviving)
+                } "$order - surviving tab selected after browser disposal"
+
+                $view = Find-BrowserView $window $surviving
+                $browser = $surviving.Browser
+                $column = $view.FindName('devtoolsColumn')
+                $container = $view.FindName('devtoolsContainer')
+                $splitter = $container.Parent.Children | Where-Object { $_ -is [System.Windows.Controls.GridSplitter] }
+                Set-TabKeyboardFocus $Context $window -Address
+                Assert-Regression ($window.FindName('addressTextBox').IsKeyboardFocused) "$order - address bar initially has focus"
+                $windowHandle = (New-Object System.Windows.Interop.WindowInteropHelper($window)).Handle
+                $browserHandle = $browser.GetBrowser().GetHost().GetWindowHandle()
+                $nativeWidth = Get-TabNativeClientWidth $browserHandle
+                $pageWidth = Invoke-JavaScript $Context $browser 'window.innerWidth'
+                Assert-Regression ($nativeWidth -gt 0 -and $pageWidth -gt 0) "$order - captured full browser widths"
+                $toggle = { Invoke-DockedDevToolsMenuItem $Context $window $surviving }
+
+                Open-RegressionDevTools $Context $view $toggle
+                Wait-Regression $Context {
+                    $surviving.IntegratedDevToolsHandle -ne [IntPtr]::Zero -and $splitter.IsVisible -and
+                    [Math]::Abs($column.ActualWidth - 350) -le 1
+                } "$order - DevTools restores the saved width"
+                Wait-Regression $Context {
+                    $window.IsActive -and [RegressionKeyboard]::IsForegroundWindow($windowHandle) -and
+                    [RegressionKeyboard]::HasFocus($browserHandle) -and
+                    (Invoke-JavaScript $Context $browser 'document.hasFocus()')
+                } "$order - opening DevTools restores page focus"
+
+                $x = $splitter.ActualWidth / 2
+                $y = $splitter.ActualHeight / 2
+                $start = $splitter.PointToScreen([System.Windows.Point]::new($x, $y))
+                $end = $splitter.PointToScreen([System.Windows.Point]::new($x - 60, $y))
+                [RegressionKeyboard]::MoveMouse($start.X, $start.Y)
+                [RegressionKeyboard]::SetLeftMouseButton($false)
+                try {
+                    Wait-Regression $Context { $splitter.IsDragging } "$order - splitter captures the drag"
+                    [RegressionKeyboard]::MoveMouse($end.X, $end.Y)
+                    Wait-Regression $Context { $column.ActualWidth -gt 370 } "$order - dragging widens DevTools"
+                } finally {
+                    [RegressionKeyboard]::SetLeftMouseButton($true)
+                }
+                Wait-Regression $Context { !$splitter.IsDragging } "$order - splitter releases the drag"
+                $resizedWidth = $column.ActualWidth
+                Wait-Regression $Context {
+                    (Get-TabNativeClientWidth $browserHandle) -lt $nativeWidth -and
+                    (Invoke-JavaScript $Context $browser 'window.innerWidth') -lt $pageWidth
+                } "$order - browser narrows while DevTools is open"
+
+                & $toggle
+                Wait-Regression $Context {
+                    $surviving.IntegratedDevToolsHandle -eq [IntPtr]::Zero -and
+                    $splitter.Visibility -eq [System.Windows.Visibility]::Collapsed -and $column.ActualWidth -eq 0 -and
+                    (Get-TabNativeClientWidth $browserHandle) -eq $nativeWidth -and
+                    (Invoke-JavaScript $Context $browser 'window.innerWidth') -eq $pageWidth
+                } "$order - closing DevTools collapses the splitter and restores the full browser width"
+
+                Open-RegressionDevTools $Context $view $toggle
+                Wait-Regression $Context {
+                    $surviving.IntegratedDevToolsHandle -ne [IntPtr]::Zero -and
+                    [Math]::Abs($column.ActualWidth - $resizedWidth) -le 1
+                } "$order - reopening DevTools restores the dragged width"
+                Write-Host "PASS $order - docked DevTools focus and width survive tab close"
+            } finally {
+                $window.ForceCloseWindow()
+            }
+        }
+    } finally {
+        $settings.EnableIntegratedDevTools = $savedIntegrated
+        $settings.IntegratedDevToolsWidth = $savedWidth
     }
 }
 

@@ -125,11 +125,23 @@ public static class RegressionKeyboard
         }
     }
 
-    public static void ClickMouse(int x, int y, bool right)
+    public static void MoveMouse(int x, int y)
     {
         if (!SetCursorPos(x, y))
             throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
 
+    public static void SetLeftMouseButton(bool released)
+    {
+        var input = new Input();
+        input.Data.Mouse.Flags = released ? 0x0004u : 0x0002u;
+        if (SendInput(1, new[] { input }, Marshal.SizeOf(typeof(Input))) != 1)
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    public static void ClickMouse(int x, int y, bool right)
+    {
+        MoveMouse(x, y);
         var down = new Input();
         down.Data.Mouse.Flags = right ? 0x0008u : 0x0002u;
         var up = new Input();
