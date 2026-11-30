@@ -786,9 +786,18 @@ function Test-BrowserTabLoadingMenu($Context) {
     try {
         $settings.AlwaysShowTabStrip = $true
         $fixture = New-Object FaviconHttpFixture
-        $window = New-RegressionWindow $Context
+        $window = New-RegressionWindow $Context -SkipWait
         $model = $window.ViewModel
         $source = $model.CurrentBrowser
+        $toolbarButton = Find-CommandButton $window.FindName('mainGrid') $model.ToggleLoadingStateCommand
+        $refreshIcon = $toolbarButton.Content
+        Assert-Regression (!$source.Browser.IsLoading -and $refreshIcon.UriSource.OriginalString -like '*/reload.svg') 'toolbar shows refresh before the first load'
+        $presenter = [System.Windows.Media.VisualTreeHelper]::GetParent($refreshIcon)
+        Assert-Regression ($presenter -is [System.Windows.Controls.ContentPresenter] -and
+            $null -eq [System.Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($presenter)) 'toolbar shows the full refresh icon on initial layout'
+        Wait-Regression $Context {
+            $source.Browser.IsBrowserInitialized -and $source.Browser.CanExecuteJavascriptInMainFrame
+        } 'browser initialization'
         Invoke-BrowserCommand $source.Browser.LoadUrlCommand $Context.AuxiliaryAddress
         Wait-Regression $Context {
             $source.Browser.Title -eq 'Auxiliary regression' -and !$source.Browser.IsLoading
