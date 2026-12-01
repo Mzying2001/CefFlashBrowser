@@ -4,6 +4,7 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.Database;
 using CefFlashBrowser.FlashBrowser;
 using CefFlashBrowser.Log;
+using CefFlashBrowser.Models;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Services.Downloads;
 using CefFlashBrowser.Services.UserScripts;
@@ -240,11 +241,19 @@ namespace CefFlashBrowser
                 CefSharpSettings.Proxy = new ProxyOptions(proxySettings.IP, proxySettings.Port, proxySettings.UserName, proxySettings.PlainPassword);
             }
 
-            if (GlobalData.Settings.DisableGpuAcceleration)
+            switch (GlobalData.Settings.BrowserGraphicsMode)
             {
-                settings.CefCommandLineArgs["disable-gpu"] = "1";
-                settings.CefCommandLineArgs["disable-gpu-compositing"] = "1";
-                settings.CefCommandLineArgs["disable-gpu-vsync"] = "1";
+                case BrowserGraphicsMode.Direct3D11:
+                    settings.CefCommandLineArgs["use-angle"] = "d3d11";
+                    break;
+                case BrowserGraphicsMode.OpenGL:
+                    settings.CefCommandLineArgs["use-angle"] = "gl";
+                    break;
+                case BrowserGraphicsMode.Disabled:
+                    settings.CefCommandLineArgs["disable-gpu"] = "1";
+                    settings.CefCommandLineArgs["disable-gpu-compositing"] = "1";
+                    settings.CefCommandLineArgs["disable-gpu-vsync"] = "1";
+                    break;
             }
 
 #if !DEBUG

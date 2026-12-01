@@ -9,6 +9,9 @@ namespace CefFlashBrowser.Data
 {
     internal static class SettingsJson
     {
+        private const string LegacyDownloadDirectoryProperty = "UserScriptDownloadDirectory";
+        private const string LegacyDisableGpuAcceleration = "DisableGpuAcceleration";
+
         private static readonly JsonDocumentOptions DocumentOptions = new JsonDocumentOptions
         {
             AllowTrailingCommas = true,
@@ -48,8 +51,6 @@ namespace CefFlashBrowser.Data
 
             if (version < 1)
             {
-                const string LegacyDownloadDirectoryProperty = "UserScriptDownloadDirectory";
-
                 if (!root.Any(item => NameEquals(item.Key, nameof(Settings.DownloadDirectory)))
                     && root.LastOrDefault(item => NameEquals(item.Key, LegacyDownloadDirectoryProperty)).Value is JsonValue directoryValue
                     && directoryValue.TryGetValue<string>(out var directory) && !string.IsNullOrWhiteSpace(directory))
@@ -78,6 +79,13 @@ namespace CefFlashBrowser.Data
                 }
             }
 
+            if (version < 3 && !root.Any(item => NameEquals(item.Key, nameof(Settings.BrowserGraphicsMode))))
+            {
+                var legacySetting = root.LastOrDefault(item => NameEquals(item.Key, LegacyDisableGpuAcceleration));
+                if (legacySetting.Value is JsonValue legacyValue && legacyValue.TryGetValue<bool>(out var disabled) && disabled)
+                    root[nameof(Settings.BrowserGraphicsMode)] = (int)BrowserGraphicsMode.Disabled;
+            }
+
             root[versionProperty.Key ?? nameof(Settings.SettingsVersion)] = Settings.CurrentVersion;
         }
 
@@ -92,7 +100,8 @@ namespace CefFlashBrowser.Data
             var changes = (JsonObject)JsonSerializer.SerializeToNode(settings, WriteOptions);
 
             MergeObject(root, changes);
-            RemoveProperty(root, "UserScriptDownloadDirectory");
+            RemoveProperty(root, LegacyDownloadDirectoryProperty);
+            RemoveProperty(root, LegacyDisableGpuAcceleration);
 
             if (root[nameof(Settings.ProxySettings)] is JsonObject proxy)
                 RemoveProperty(proxy, nameof(ProxySettings.PlainPassword));

@@ -103,6 +103,10 @@
     <sys:String x:Key="settings_enableIntegratedDevTools">將開發者工具嵌入至瀏覽器視窗</sys:String>
     <sys:String x:Key="settings_disableFullscreen">阻止網頁進入全螢幕模式</sys:String>
     <sys:String x:Key="settings_enableCoreJsPolyfills">增強網頁相容性（core-js）</sys:String>
+    <sys:String x:Key="settings_browserGraphicsMode">瀏覽器圖形算繪模式</sys:String>
+    <sys:String x:Key="browserGraphicsMode_auto">自動</sys:String>
+    <sys:String x:Key="browserGraphicsMode_direct3D11">Direct3D 11</sys:String>
+    <sys:String x:Key="browserGraphicsMode_openGL">OpenGL</sys:String>
     <sys:String x:Key="settings_disableGpuAcceleration">停用 GPU 加速</sys:String>
     <sys:String x:Key="settings_disableBrowserContextMenu">停用右鍵選單</sys:String>
 

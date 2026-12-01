@@ -103,6 +103,10 @@
     <sys:String x:Key="settings_enableIntegratedDevTools">DevTools をブラウザーウィンドウに埋め込む</sys:String>
     <sys:String x:Key="settings_disableFullscreen">フルスクリーンモードを無効にする</sys:String>
     <sys:String x:Key="settings_enableCoreJsPolyfills">ウェブサイトの互換性を向上させる（core-js）</sys:String>
+    <sys:String x:Key="settings_browserGraphicsMode">ブラウザーのグラフィックスモード</sys:String>
+    <sys:String x:Key="browserGraphicsMode_auto">自動</sys:String>
+    <sys:String x:Key="browserGraphicsMode_direct3D11">Direct3D 11</sys:String>
+    <sys:String x:Key="browserGraphicsMode_openGL">OpenGL</sys:String>
     <sys:String x:Key="settings_disableGpuAcceleration">GPU アクセラレーションを無効にする</sys:String>
     <sys:String x:Key="settings_disableBrowserContextMenu">コンテキストメニューを無効にする</sys:String>
 

@@ -103,6 +103,10 @@
     <sys:String x:Key="settings_enableIntegratedDevTools">Embed devtools into browser window</sys:String>
     <sys:String x:Key="settings_disableFullscreen">Disable fullscreen mode</sys:String>
     <sys:String x:Key="settings_enableCoreJsPolyfills">Improve website compatibility (core-js)</sys:String>
+    <sys:String x:Key="settings_browserGraphicsMode">Browser graphics mode</sys:String>
+    <sys:String x:Key="browserGraphicsMode_auto">Auto</sys:String>
+    <sys:String x:Key="browserGraphicsMode_direct3D11">Direct3D 11</sys:String>
+    <sys:String x:Key="browserGraphicsMode_openGL">OpenGL</sys:String>
     <sys:String x:Key="settings_disableGpuAcceleration">Disable GPU acceleration</sys:String>
     <sys:String x:Key="settings_disableBrowserContextMenu">Disable context menu</sys:String>
 

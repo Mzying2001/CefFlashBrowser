@@ -2,7 +2,7 @@ namespace CefFlashBrowser.Models
 {
     public class Settings
     {
-        internal const int CurrentVersion = 2;
+        internal const int CurrentVersion = 3;
 
         /// <summary>
         /// The version of the persisted settings format.
@@ -155,9 +155,9 @@ namespace CefFlashBrowser.Models
         public bool DisableBrowserShortcuts { get; set; }
 
         /// <summary>
-        /// Disable GPU acceleration if set to true
+        /// The graphics mode applied when the Chromium browser starts.
         /// </summary>
-        public bool DisableGpuAcceleration { get; set; }
+        public BrowserGraphicsMode BrowserGraphicsMode { get; set; }
 
         /// <summary>
         /// Use software rendering for WPF if set to true
@@ -242,7 +242,7 @@ namespace CefFlashBrowser.Models
             DisableFullscreen = false;
             RetainedLogCount = 30;
             DisableBrowserShortcuts = false;
-            DisableGpuAcceleration = false;
+            BrowserGraphicsMode = BrowserGraphicsMode.Auto;
             CustomEmoticon = null;
             DisableBrowserContextMenu = false;
             EnableCoreJsPolyfills = true;

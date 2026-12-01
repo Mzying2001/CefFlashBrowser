@@ -316,14 +316,22 @@ namespace CefFlashBrowser.ViewModels
             }
         }
 
-        public bool DisableGpuAcceleration
+        public List<ItemViewModel<BrowserGraphicsMode>> BrowserGraphicsModes { get; } = new List<ItemViewModel<BrowserGraphicsMode>>
         {
-            get => GlobalData.Settings.DisableGpuAcceleration;
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.Auto, "browserGraphicsMode_auto"),
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.Direct3D11, "browserGraphicsMode_direct3D11"),
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.OpenGL, "browserGraphicsMode_openGL"),
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.Disabled, "settings_disableGpuAcceleration")
+        };
+
+        public BrowserGraphicsMode CurrentBrowserGraphicsMode
+        {
+            get => GlobalData.Settings.BrowserGraphicsMode;
             set
             {
-                if (GlobalData.Settings.DisableGpuAcceleration != value)
+                if (GlobalData.Settings.BrowserGraphicsMode != value)
                 {
-                    GlobalData.Settings.DisableGpuAcceleration = value;
+                    GlobalData.Settings.BrowserGraphicsMode = value;
                     RaisePropertyChanged();
                 }
             }

@@ -49,6 +49,17 @@ namespace CefFlashBrowser.Models
     }
 
     /// <summary>
+    /// Specifies the graphics mode used by the Chromium browser.
+    /// </summary>
+    public enum BrowserGraphicsMode
+    {
+        Auto = 0,
+        Direct3D11 = 1,
+        OpenGL = 2,
+        Disabled = 3,
+    }
+
+    /// <summary>
     /// Specifies how to handle userscript permission requests without a remembered decision.
     /// </summary>
     public enum UserScriptPermissionBehavior
