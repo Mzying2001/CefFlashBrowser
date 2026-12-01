@@ -1,8 +1,8 @@
 using CefFlashBrowser.Data;
 using CefFlashBrowser.Models.Sol;
 using CefFlashBrowser.Utils;
-using SimpleMvvm;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
 using System;
 using System.IO;
 using System.Linq;

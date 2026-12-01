@@ -6,7 +6,7 @@ using CefFlashBrowser.ViewModels;
 using CefFlashBrowser.Views.Custom;
 using CefFlashBrowser.WinformCefSharp4WPF;
 using CefSharp;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.ComponentModel;
 using System.Linq;

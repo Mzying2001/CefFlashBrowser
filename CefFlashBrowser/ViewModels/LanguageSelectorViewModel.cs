@@ -1,7 +1,7 @@
 using CefFlashBrowser.Services;
-using SimpleMvvm;
-using SimpleMvvm.Command;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Ioc;
 using System.Collections.Generic;
 
 namespace CefFlashBrowser.ViewModels

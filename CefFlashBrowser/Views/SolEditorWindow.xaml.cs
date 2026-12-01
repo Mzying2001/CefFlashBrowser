@@ -1,6 +1,6 @@
 using CefFlashBrowser.Services;
 using CefFlashBrowser.ViewModels;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.ComponentModel;
 using System.Windows;

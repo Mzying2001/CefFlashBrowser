@@ -3,7 +3,7 @@ using CefFlashBrowser.Services;
 using CefFlashBrowser.Services.UserScripts;
 using CefFlashBrowser.Utils;
 using Mzying2001.MonkeySharp.Core.Parsing;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.Collections.Generic;
 using System.Linq;

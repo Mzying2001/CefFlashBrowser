@@ -2,10 +2,10 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.Models;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Utils;
-using SimpleMvvm;
-using SimpleMvvm.Command;
-using SimpleMvvm.Ioc;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Collections.Generic;
 

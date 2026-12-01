@@ -2,7 +2,7 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.Models;
 using CefFlashBrowser.Utils;
 using Microsoft.Win32;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;

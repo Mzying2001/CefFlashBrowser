@@ -1,6 +1,6 @@
 using CefFlashBrowser.Data;
 using CefFlashBrowser.Services;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.Linq;
 using System.Threading.Tasks;

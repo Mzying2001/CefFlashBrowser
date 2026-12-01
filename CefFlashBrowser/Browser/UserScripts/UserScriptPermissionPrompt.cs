@@ -3,7 +3,7 @@ using CefFlashBrowser.Models;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Views.Dialogs;
 using Mzying2001.MonkeySharp.Core.Permissions;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.Threading;
 using System.Threading.Tasks;

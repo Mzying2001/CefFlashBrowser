@@ -2,9 +2,9 @@ using CefFlashBrowser.Infrastructure.Collections;
 using CefFlashBrowser.Models.Sol;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Utils;
-using SimpleMvvm;
-using SimpleMvvm.Command;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -232,7 +232,13 @@ namespace CefFlashBrowser.ViewModels
         {
             WorkspaceDir = directory;
 
-            ReloadSolFilesCommand = new AsyncDelegateCommand(ReloadSolFilesAsync);
+            var reloadCommand = new AsyncDelegateCommand(ReloadSolFilesAsync);
+            reloadCommand.ExecutionFailed += (_, e) =>
+            {
+                LogHelper.LogError("Failed to reload SOL files", e.Exception);
+                WindowManager.ShowError(e.Exception.Message);
+            };
+            ReloadSolFilesCommand = reloadCommand;
             CancelReloadCommand = new DelegateCommand(CancelReload);
             ShowInExplorerCommand = new DelegateCommand<SolFileInfo>(ShowInExplorer);
             ExportSolCommand = new DelegateCommand<SolFileInfo>(ExportSol);

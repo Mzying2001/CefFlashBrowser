@@ -5,7 +5,7 @@ using CefFlashBrowser.Services;
 using CefFlashBrowser.Services.Downloads;
 using CefFlashBrowser.Utils;
 using Microsoft.Win32;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;

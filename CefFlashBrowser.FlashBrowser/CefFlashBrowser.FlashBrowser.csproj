@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="CefSharp.Common" Version="87.1.132" />
-    <PackageReference Include="Mzying2001.SimpleMvvm" Version="1.1.6" />
+    <PackageReference Include="Mzying2001.SimpleMvvm" Version="2.0.0" />
   </ItemGroup>
 
   <ItemGroup>

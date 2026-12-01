@@ -2,9 +2,9 @@ using CefFlashBrowser.Models.Sol;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Sol;
 using CefFlashBrowser.Utils;
-using SimpleMvvm;
-using SimpleMvvm.Command;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Ioc;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -83,6 +83,8 @@ namespace CefFlashBrowser.ViewModels
 
         public SolEditorWindowViewModel(SolFileWrapper file)
         {
+            InitializeCommands();
+
             _file = file;
             Root = new SolNodeViewModel(file);
             Root.NodeChanged += OnNodeChanged;
@@ -91,11 +93,11 @@ namespace CefFlashBrowser.ViewModels
         [Obsolete("Designer only", true)]
         public SolEditorWindowViewModel()
         {
+            InitializeCommands();
         }
 
-        protected override void Init()
+        private void InitializeCommands()
         {
-            base.Init();
             SelectNodeCommand = new DelegateCommand<SolNodeViewModel>(UpdateSelectedNode);
             SaveFileCommand = new DelegateCommand(SaveFileCmdImpl);
             SaveAsFileCommand = new DelegateCommand(SaveAsFile);

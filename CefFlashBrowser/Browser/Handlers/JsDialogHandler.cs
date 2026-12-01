@@ -4,8 +4,8 @@ using CefFlashBrowser.Utils;
 using CefFlashBrowser.Views.Dialogs;
 using CefFlashBrowser.WinformCefSharp4WPF;
 using CefSharp;
-using SimpleMvvm.Ioc;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Messaging;
 using System.Threading.Tasks;
 
 namespace CefFlashBrowser.Browser.Handlers

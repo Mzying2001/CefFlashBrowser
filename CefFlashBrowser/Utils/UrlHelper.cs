@@ -139,7 +139,7 @@ namespace CefFlashBrowser.Utils
 #if CEFFLASHBROWSER_TESTS
                     throw new ArgumentOutOfRangeException(nameof(engine));
 #else
-                    var languageService = SimpleMvvm.Ioc.SimpleIoc.Global.GetInstance<CefFlashBrowser.Services.LanguageService>();
+                    var languageService = Mzying2001.SimpleMvvm.Ioc.SimpleIoc.Global.GetInstance<CefFlashBrowser.Services.LanguageService>();
                     throw new ArgumentException(languageService.GetString("error_unknownSearchEngine"), nameof(engine));
 #endif
             }

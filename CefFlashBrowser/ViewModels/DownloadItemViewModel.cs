@@ -1,6 +1,6 @@
 using CefFlashBrowser.Models.Downloads;
 using CefFlashBrowser.Services;
-using SimpleMvvm;
+using Mzying2001.SimpleMvvm;
 using System;
 
 namespace CefFlashBrowser.ViewModels
