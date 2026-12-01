@@ -14,7 +14,7 @@ namespace CefFlashBrowser.Tests
         {
             var settings = new Settings();
 
-            Assert.AreEqual(2, settings.SettingsVersion);
+            Assert.AreEqual(3, settings.SettingsVersion);
             Assert.IsTrue(settings.FirstStart);
             Assert.AreEqual("zh-CN", settings.Language);
             Assert.AreEqual(Theme.Light, settings.Theme);
@@ -41,7 +41,7 @@ namespace CefFlashBrowser.Tests
             Assert.IsFalse(settings.DisableFullscreen);
             Assert.AreEqual(30, settings.RetainedLogCount);
             Assert.IsFalse(settings.DisableBrowserShortcuts);
-            Assert.IsFalse(settings.DisableGpuAcceleration);
+            Assert.AreEqual(BrowserGraphicsMode.Auto, settings.BrowserGraphicsMode);
             Assert.IsNull(settings.CustomEmoticon);
             Assert.IsFalse(settings.DisableBrowserContextMenu);
             Assert.IsTrue(settings.EnableCoreJsPolyfills);
@@ -63,26 +63,71 @@ namespace CefFlashBrowser.Tests
         [DataRow("{\"settingsVersion\":-1,\"newTabAddress\":\"about:blank\"}", null)]
         [DataRow("{\"NewTabAddress\":\"https://example.test/pinned\"}", "https://example.test/pinned")]
         [DataRow("{\"NewTabAddress\":\"about:blank#pinned\"}", "about:blank#pinned")]
-        public void Deserialize_MigratesNewTabAddressToVersionTwo(string json, string expectedAddress)
+        public void Deserialize_MigratesLegacyNewTabAddress(string json, string expectedAddress)
         {
             var settings = SettingsJson.Deserialize(json);
 
-            Assert.AreEqual(2, settings.SettingsVersion);
+            Assert.AreEqual(Settings.CurrentVersion, settings.SettingsVersion);
             Assert.AreEqual(expectedAddress, settings.NewTabAddress);
         }
 
         [DataTestMethod]
-        [DataRow(2)]
-        [DataRow(3)]
-        public void Merge_VersionedSettingsPreserveVersionFixedBlankPageAndUnknownFields(int version)
+        [DataRow(2, 3)]
+        [DataRow(3, 3)]
+        [DataRow(4, 4)]
+        public void Merge_VersionedSettingsPreserveExplicitBlankPageAndUnknownFields(int version, int expectedVersion)
         {
             var existing = $"{{\"settingsVersion\":{version},\"NewTabAddress\":\"about:blank\",\"UnknownSetting\":\"keep\"}}";
             var merged = SettingsJson.Merge(existing, SettingsJson.Deserialize(existing));
             var settings = SettingsJson.Deserialize(merged);
 
-            Assert.AreEqual(version, settings.SettingsVersion);
+            Assert.AreEqual(expectedVersion, settings.SettingsVersion);
             Assert.AreEqual("about:blank", settings.NewTabAddress);
             Assert.AreEqual("keep", JsonNode.Parse(merged)["UnknownSetting"].GetValue<string>());
+        }
+
+        [DataTestMethod]
+        [DataRow("{\"DisableGpuAcceleration\":true}", BrowserGraphicsMode.Disabled)]
+        [DataRow("{\"SettingsVersion\":2,\"disableGpuAcceleration\":true}", BrowserGraphicsMode.Disabled)]
+        [DataRow("{\"SettingsVersion\":2,\"DisableGpuAcceleration\":false}", BrowserGraphicsMode.Auto)]
+        [DataRow("{\"SettingsVersion\":2}", BrowserGraphicsMode.Auto)]
+        [DataRow("{\"SettingsVersion\":2,\"DisableGpuAcceleration\":true,\"browserGraphicsMode\":\"OpenGL\"}", BrowserGraphicsMode.OpenGL)]
+        [DataRow("{\"SettingsVersion\":2,\"DisableGpuAcceleration\":true,\"BrowserGraphicsMode\":0}", BrowserGraphicsMode.Auto)]
+        [DataRow("{\"SettingsVersion\":3,\"BrowserGraphicsMode\":99}", (BrowserGraphicsMode)99)]
+        public void Deserialize_UsesExpectedBrowserGraphicsMode(string json, BrowserGraphicsMode expectedMode)
+        {
+            var settings = SettingsJson.Deserialize(json);
+
+            Assert.AreEqual(3, settings.SettingsVersion);
+            Assert.AreEqual(expectedMode, settings.BrowserGraphicsMode);
+        }
+
+        [DataTestMethod]
+        [DataRow(BrowserGraphicsMode.Auto, 0)]
+        [DataRow(BrowserGraphicsMode.Direct3D11, 1)]
+        [DataRow(BrowserGraphicsMode.OpenGL, 2)]
+        [DataRow(BrowserGraphicsMode.Disabled, 3)]
+        public void BrowserGraphicsMode_RoundTripsWithStableValue(BrowserGraphicsMode mode, int storedValue)
+        {
+            var settings = new Settings { BrowserGraphicsMode = mode };
+            var json = SettingsJson.Serialize(settings);
+
+            Assert.AreEqual(storedValue, JsonNode.Parse(json)["BrowserGraphicsMode"].GetValue<int>());
+            Assert.AreEqual(mode, SettingsJson.Deserialize(json).BrowserGraphicsMode);
+        }
+
+        [TestMethod]
+        public void Merge_ReplacesLegacyGpuSettingAndPreservesOtherSettings()
+        {
+            const string existing = "{\"SettingsVersion\":2,\"disableGpuAcceleration\":true,\"DisableGpuAccelerationWPF\":true,\"UnknownSetting\":\"keep\"}";
+            var settings = SettingsJson.Deserialize(existing);
+            var merged = SettingsJson.Merge(existing, settings);
+            var root = JsonNode.Parse(merged).AsObject();
+
+            Assert.IsFalse(root.ContainsKey("disableGpuAcceleration"));
+            Assert.AreEqual("keep", root["UnknownSetting"].GetValue<string>());
+            Assert.IsTrue(root["DisableGpuAccelerationWPF"].GetValue<bool>());
+            Assert.AreEqual(BrowserGraphicsMode.Disabled, SettingsJson.Deserialize(merged).BrowserGraphicsMode);
         }
 
         [TestMethod]

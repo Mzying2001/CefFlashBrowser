@@ -138,18 +138,18 @@ function Test-NewTabSettingsMigration($Context) {
         [IO.File]::WriteAllText($path, $legacyJson, [Text.Encoding]::UTF8)
         [CefFlashBrowser.Data.GlobalData]::InitSettings()
         $settings = [CefFlashBrowser.Data.GlobalData]::Settings
-        Assert-Regression ($settings.SettingsVersion -eq 2 -and $null -eq $settings.NewTabAddress) 'startup upgrades the version 1 blank new-tab address in memory'
+        Assert-Regression ($settings.SettingsVersion -eq 3 -and $null -eq $settings.NewTabAddress) 'startup upgrades the version 1 blank new-tab address in memory'
         Assert-Regression ([IO.File]::ReadAllText($path) -ceq $legacyJson) 'loading leaves the settings file intact until normal saving'
 
         Assert-Regression ([CefFlashBrowser.Data.GlobalData]::SaveSettings()) 'upgraded settings save successfully'
         $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json
-        Assert-Regression ($saved.SettingsVersion -eq 2 -and $null -eq $saved.NewTabAddress) 'normal saving writes the upgraded settings version and address'
+        Assert-Regression ($saved.SettingsVersion -eq 3 -and $null -eq $saved.NewTabAddress) 'normal saving writes the upgraded settings version and address'
 
         $settings.NewTabAddress = 'about:blank'
         Assert-Regression ([CefFlashBrowser.Data.GlobalData]::SaveSettings()) 'versioned settings save an explicit blank new-tab address'
         [CefFlashBrowser.Data.GlobalData]::InitSettings()
         $reloaded = [CefFlashBrowser.Data.GlobalData]::Settings
-        Assert-Regression ($reloaded.SettingsVersion -eq 2 -and $reloaded.NewTabAddress -ceq 'about:blank') 'startup preserves an explicit blank new-tab address in version 2 settings'
+        Assert-Regression ($reloaded.SettingsVersion -eq 3 -and $reloaded.NewTabAddress -ceq 'about:blank') 'startup preserves an explicit blank new-tab address in current settings'
     } finally {
         $settingsField.SetValue($null, $savedSettings)
         $pathField.SetValue($null, $savedPath)

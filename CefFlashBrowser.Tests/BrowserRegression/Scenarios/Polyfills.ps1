@@ -33,7 +33,7 @@ function Start-PolyfillRegressionCef($Context, [switch]$DisablePolyfills) {
         $globalData.GetField('<' + $path.Key + '>k__BackingField', $privateStatic).SetValue($null, $path.Value)
     }
 
-    $settings = @{ DisableGpuAcceleration = $true; EnableUserScripts = $false }
+    $settings = @{ BrowserGraphicsMode = 'Disabled'; EnableUserScripts = $false }
     $settings | ConvertTo-Json | Set-Content -LiteralPath $globalData::SettingsPath -Encoding UTF8
     $globalData::InitSettings()
     if ($DisablePolyfills) {
