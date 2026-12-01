@@ -38,6 +38,7 @@ namespace CefFlashBrowser.Data
 
             var settings = root.Deserialize<Settings>(ReadOptions);
             settings.SetNullPropertiesToDefault();
+            settings.SetInvalidEnumPropertiesToDefault();
             return settings;
         }
 

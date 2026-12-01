@@ -1,3 +1,6 @@
+using System;
+using System.Reflection;
+
 namespace CefFlashBrowser.Models
 {
     public class Settings
@@ -258,9 +261,24 @@ namespace CefFlashBrowser.Models
         {
             var defaultSettings = Default;
 
-            foreach (var property in GetType().GetProperties())
+            foreach (var property in typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (property.GetValue(this) == null)
+                    property.SetValue(this, property.GetValue(defaultSettings));
+            }
+        }
+
+        /// <summary>
+        /// Resets undefined enum values to the defaults for their settings.
+        /// </summary>
+        public void SetInvalidEnumPropertiesToDefault()
+        {
+            var defaultSettings = Default;
+
+            foreach (var property in typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var enumType = property.PropertyType;
+                if (enumType.IsEnum && !Enum.IsDefined(enumType, property.GetValue(this)))
                     property.SetValue(this, property.GetValue(defaultSettings));
             }
         }
