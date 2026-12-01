@@ -121,7 +121,7 @@ if (@(Get-Process -Id $PID -Module | Where-Object ModuleName -eq 'SQLite.Interop
 
 [void]$register.Invoke($null, $null)
 try {
-    $ioc = [SimpleMvvm.Ioc.SimpleIoc]::Global
+    $ioc = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global
     $database = $ioc.GetInstance([CefFlashBrowser.Database.IDatabase], @())
     $databaseService = $ioc.GetInstance([CefFlashBrowser.Services.DatabaseService], @())
     $service = $ioc.GetInstance([CefFlashBrowser.Services.FaviconService], @())

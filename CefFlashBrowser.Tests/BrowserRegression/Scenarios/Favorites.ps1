@@ -1,6 +1,6 @@
 ﻿function Test-FavoritesService($Context) {
     $service = $Context.FavoritesService
-    $ioc = [SimpleMvvm.Ioc.SimpleIoc]::Global
+    $ioc = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global
     $locator = $Context.Application.Resources['Locator']
     Assert-Regression ([object]::ReferenceEquals($service, $ioc.GetInstance([CefFlashBrowser.Services.FavoritesService], @())) -and
         [object]::ReferenceEquals($service, $locator.FavoritesService) -and

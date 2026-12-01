@@ -2,7 +2,7 @@ using CefFlashBrowser.Browser.UserScripts;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Services.UserScripts;
 using CefFlashBrowser.Services.UserScripts.Persistence;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Ioc;
 using System.IO;
 
 public static class UserScriptRuntimeProbe
