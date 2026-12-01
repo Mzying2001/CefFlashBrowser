@@ -93,13 +93,29 @@ namespace CefFlashBrowser.Tests
         [DataRow("{\"SettingsVersion\":2}", BrowserGraphicsMode.Auto)]
         [DataRow("{\"SettingsVersion\":2,\"DisableGpuAcceleration\":true,\"browserGraphicsMode\":\"OpenGL\"}", BrowserGraphicsMode.OpenGL)]
         [DataRow("{\"SettingsVersion\":2,\"DisableGpuAcceleration\":true,\"BrowserGraphicsMode\":0}", BrowserGraphicsMode.Auto)]
-        [DataRow("{\"SettingsVersion\":3,\"BrowserGraphicsMode\":99}", (BrowserGraphicsMode)99)]
         public void Deserialize_UsesExpectedBrowserGraphicsMode(string json, BrowserGraphicsMode expectedMode)
         {
             var settings = SettingsJson.Deserialize(json);
 
             Assert.AreEqual(3, settings.SettingsVersion);
             Assert.AreEqual(expectedMode, settings.BrowserGraphicsMode);
+        }
+
+        [TestMethod]
+        public void Deserialize_ResetsUndefinedEnumsToTheirConfiguredDefaults()
+        {
+            const string json = "{\"Theme\":99,\"SearchEngine\":-1,\"NavigationType\":99,\"NewPageBehavior\":99,"
+                + "\"BrowserGraphicsMode\":99,\"DefaultUserScriptPermissionBehavior\":99,\"Language\":\"en-US\"}";
+
+            var settings = SettingsJson.Deserialize(json);
+
+            Assert.AreEqual(Theme.Light, settings.Theme);
+            Assert.AreEqual(SearchEngine.Bing, settings.SearchEngine);
+            Assert.AreEqual(NavigationType.Automatic, settings.NavigationType);
+            Assert.AreEqual(NewPageBehavior.NewTab, settings.NewPageBehavior);
+            Assert.AreEqual(BrowserGraphicsMode.Auto, settings.BrowserGraphicsMode);
+            Assert.AreEqual(UserScriptPermissionBehavior.Prompt, settings.DefaultUserScriptPermissionBehavior);
+            Assert.AreEqual("en-US", settings.Language);
         }
 
         [DataTestMethod]
