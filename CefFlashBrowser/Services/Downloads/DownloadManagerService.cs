@@ -238,7 +238,20 @@ namespace CefFlashBrowser.Services.Downloads
 
         internal async Task CommitFileAsync(DownloadRecord record, CancellationToken token)
         {
-            var replaced = await _files.CommitAsync(record, token).ConfigureAwait(false);
+            try
+            {
+                RecordFileReplacement(await _files.CommitAsync(record, token).ConfigureAwait(false), record);
+            }
+            catch (DownloadFiles.AttachmentRollbackException error)
+            {
+                RecordFileReplacement(error.PreviousOwner, record);
+                _logger.Log(LogLevel.Error, "Failed to roll back download attachment check", error);
+                throw;
+            }
+        }
+
+        private void RecordFileReplacement(DownloadRecord replaced, DownloadRecord record)
+        {
             if (replaced == null)
                 return;
 

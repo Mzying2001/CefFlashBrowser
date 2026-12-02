@@ -101,6 +101,9 @@ namespace CefFlashBrowser.Services.Downloads
             {
                 lock (Record.SyncRoot)
                 {
+                    if (Record.HasCompleted)
+                        return;
+
                     Record.State = DownloadState.Cancelled;
                     Record.Speed = 0;
                     CleanupCancelledFiles();

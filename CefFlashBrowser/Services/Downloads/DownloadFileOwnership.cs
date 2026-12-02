@@ -43,29 +43,44 @@ namespace CefFlashBrowser.Services.Downloads
             await _gate.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                DownloadFiles.CommitRecord(record, token);
-                var path = Path.GetFullPath(record.FilePath);
-
-                _owners.TryGetValue(path, out var previous);
-                _owners[path] = record;
-
-                if (previous == null || previous == record)
-                    return null;
-
-                lock (previous.SyncRoot)
+                try
                 {
-                    if (previous.State != DownloadState.Completed)
-                        return null;
-
-                    previous.State = DownloadState.Replaced;
+                    DownloadFiles.CommitRecord(record, token);
+                }
+                catch (DownloadFiles.AttachmentRollbackException error)
+                {
+                    error.PreviousOwner = ReplaceOwner(Path.GetFullPath(error.Destination), null);
+                    throw;
                 }
 
-                return previous;
+                return ReplaceOwner(Path.GetFullPath(record.FilePath), record);
             }
             finally
             {
                 _gate.Release();
             }
+        }
+
+        private DownloadRecord ReplaceOwner(string path, DownloadRecord record)
+        {
+            _owners.TryGetValue(path, out var previous);
+            if (record == null)
+                _owners.Remove(path);
+            else
+                _owners[path] = record;
+
+            if (previous == null || previous == record)
+                return null;
+
+            lock (previous.SyncRoot)
+            {
+                if (previous.State != DownloadState.Completed)
+                    return null;
+
+                previous.State = DownloadState.Replaced;
+            }
+
+            return previous;
         }
 
         internal async Task<bool> TryUseAsync(DownloadRecord record, Action<string> action)
