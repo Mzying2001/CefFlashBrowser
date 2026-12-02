@@ -191,6 +191,43 @@ namespace CefFlashBrowser.Tests
         }
 
         [TestMethod]
+        public void SaveAmf0_RejectsNestedMixedArrayWithoutOverwritingFile()
+        {
+            var source = GetTempSolPath("mixed.sol");
+            var destination = GetTempSolPath("existing.sol");
+            using (var existing = SolFileWrapper.CreateEmpty(destination))
+                existing.Save();
+
+            var original = File.ReadAllBytes(destination);
+            using (var file = SolFileWrapper.CreateEmpty(source))
+            {
+                var mixed = new SolArrayWrapper();
+                mixed.Assoc["key"] = new SolValueWrapper().SetValue(1);
+                mixed.Dense.Add(new SolValueWrapper().SetValue(2));
+
+                var outer = new SolArrayWrapper();
+                outer.Dense.Add(new SolValueWrapper().SetValue(mixed));
+                file.Data["outer"] = new SolValueWrapper().SetValue(outer);
+                file.Save();
+
+                file.Path = destination;
+                file.Version = SolVersion.AMF0;
+                var error = Assert.ThrowsException<Exception>(() => file.Save());
+
+                StringAssert.Contains(error.Message, "Save as AMF3");
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(destination));
+            }
+
+            using (var read = SolFileWrapper.ReadFile(source))
+            {
+                var outer = (SolArrayWrapper)read.Data["outer"].GetValue();
+                var mixed = (SolArrayWrapper)outer.Dense[0].GetValue();
+                Assert.AreEqual(1, (int)mixed.Assoc["key"].GetValue());
+                Assert.AreEqual(2, (int)mixed.Dense[0].GetValue());
+            }
+        }
+
+        [TestMethod]
         public void RoundTrip_IntValue()
         {
             var path = GetTempSolPath();
