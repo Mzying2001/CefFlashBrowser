@@ -2,6 +2,7 @@ using CefFlashBrowser.Models.Sol;
 using CefFlashBrowser.Sol;
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace CefFlashBrowser.Utils
 {
@@ -22,6 +23,31 @@ namespace CefFlashBrowser.Utils
             [typeof(SolUndefined)] = "undefined"
         };
 
+
+        internal static bool TryImportFile(string source, string destination, Func<bool> confirm)
+        {
+            var temporary = destination + $".{Guid.NewGuid()}.tmp";
+
+            try
+            {
+                using (var input = File.OpenRead(source))
+                using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    input.CopyTo(output);
+
+                using (SolFileWrapper.ReadFile(temporary)) { }
+
+                if (!confirm())
+                    return false;
+
+                File.Replace(temporary, destination, null);
+                return true;
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (Exception e) { LogHelper.LogError($"Failed to delete temp file: {temporary}", e); }
+            }
+        }
 
         public static Dictionary<string, object> GetAllValues(SolFileWrapper file)
         {
