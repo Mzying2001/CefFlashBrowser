@@ -14,6 +14,7 @@ namespace CefFlashBrowser.Utils
         public const int WM_CLOSE = 0x0010;
 
         // window styles
+        internal const int WS_POPUP = unchecked((int)0x80000000);
         public const int WS_CHILD = 0x40000000;
         public const int WS_VISIBLE = 0x10000000;
         public const int WS_CAPTION = 0x00C00000;
@@ -49,8 +50,10 @@ namespace CefFlashBrowser.Utils
         public const uint LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x00000800;
         public const uint LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = 0x00001000;
 
-        // shell links
+        // shell identifiers
+        internal static readonly Guid DownloadsFolderId = new Guid("374DE290-123F-4565-9164-39C4925E467B");
         internal static readonly Guid ShellLinkClassId = new Guid("00021401-0000-0000-C000-000000000046");
+        internal static readonly Guid AttachmentServicesClassId = new Guid("4125DD96-E03A-4103-8F70-E0597D803B9C");
 
         // shell file icons
         internal const uint FILE_ATTRIBUTE_NORMAL = 0x00000080;
@@ -157,6 +160,22 @@ namespace CefFlashBrowser.Utils
             [PreserveSig] int Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
             [PreserveSig] int SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
             [PreserveSig] int GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
+        }
+
+        [ComImport]
+        [Guid("73DB1241-1E85-4581-8E4F-A81E1D0F8C57")]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IAttachmentExecute
+        {
+            [PreserveSig] int SetClientTitle([MarshalAs(UnmanagedType.LPWStr)] string title);
+            [PreserveSig] int SetClientGuid(ref Guid clientId);
+            [PreserveSig] int SetLocalPath([MarshalAs(UnmanagedType.LPWStr)] string path);
+            [PreserveSig] int SetFileName([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+            [PreserveSig] int SetSource([MarshalAs(UnmanagedType.LPWStr)] string source);
+            [PreserveSig] int SetReferrer([MarshalAs(UnmanagedType.LPWStr)] string referrer);
+            [PreserveSig] int CheckPolicy();
+            [PreserveSig] int Prompt(IntPtr owner, int prompt, out int action);
+            [PreserveSig] int Save();
         }
 
         [DllImport("dwmapi.dll", ExactSpelling = true)]

@@ -538,7 +538,7 @@ namespace CefFlashBrowser.Services.Downloads
             {
                 _nativeHost = new HwndSource(new HwndSourceParameters("CefFlashBrowser downloads")
                 {
-                    WindowStyle = unchecked((int)0x80000000),
+                    WindowStyle = Win32.WS_POPUP,
                     Width = 1,
                     Height = 1
                 });
