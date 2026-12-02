@@ -145,8 +145,9 @@ namespace CefFlashBrowser.Services.Downloads
 
         public bool CanRestore(DownloadRecord record)
         {
-            return record.State != DownloadState.Replaced && record.Method == "GET" && (record.IsLocalBody ? File.Exists(record.BodyPath)
-                : Uri.TryCreate(record.Url, UriKind.Absolute, out var url) && (url.Scheme == "http" || url.Scheme == "https"));
+            return record.State != DownloadState.Replaced && !record.RequiresScriptRequest && record.Method == "GET"
+                && (record.IsLocalBody ? File.Exists(record.BodyPath)
+                    : Uri.TryCreate(record.Url, UriKind.Absolute, out var url) && (url.Scheme == "http" || url.Scheme == "https"));
         }
 
         public async Task ResumeAsync(DownloadRecord record)

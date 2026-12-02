@@ -25,7 +25,8 @@ namespace CefFlashBrowser.ViewModels
         public string Source => _language.GetString("downloads_" + Record.Source);
         public string State => _language.GetString(Record.State == DownloadState.Completed && Record.FileMissing
             ? "downloads_missing" : "downloads_" + Record.State);
-        public string Error => Record.State == DownloadState.Interrupted && !_canRecover()
+        public string Error => (Record.State == DownloadState.Interrupted
+            || (Record.State == DownloadState.Paused && Record.RequiresScriptRequest)) && !_canRecover()
             ? _language.GetString("downloads_sourceUnavailable")
             : (Record.Error?.StartsWith("downloads_", StringComparison.Ordinal) == true ? _language.GetString(Record.Error) : Record.Error);
         public bool HasError => !string.IsNullOrWhiteSpace(Error);

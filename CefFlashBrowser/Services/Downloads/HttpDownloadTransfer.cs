@@ -120,6 +120,9 @@ namespace CefFlashBrowser.Services.Downloads
                 {
                     _requestToken = linked.Token;
 
+                    if (Record.RequiresScriptRequest && _request == null)
+                        throw new IOException("downloads_sourceUnavailable");
+
                     if (string.IsNullOrEmpty(Record.FilePath)
                         && !await _selectDestination(Record, linked.Token).ConfigureAwait(false))
                         throw new OperationCanceledException();
@@ -321,7 +324,7 @@ namespace CefFlashBrowser.Services.Downloads
             }
 
             var request = new UserScriptHttpRequest("GET", new Uri(Record.Url), headers, null, null, null,
-                _request?.RedirectAllowed ?? ((target, cancellation) => Task.FromResult(true)),
+                _request?.RedirectAllowed ?? ((target, cancellation) => Task.FromResult(!Record.RequiresScriptRequest)),
                 new UserScriptHttpRequestOptions { Anonymous = Record.Anonymous }, _request?.OriginFrame);
             var operation = _http.SendAsync(request, this, token);
 

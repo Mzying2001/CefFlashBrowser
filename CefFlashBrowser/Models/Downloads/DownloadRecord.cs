@@ -30,6 +30,7 @@ namespace CefFlashBrowser.Models.Downloads
         public bool Anonymous { get; set; }
         public bool Overwrite { get; set; }
         public bool IsLocalBody { get; set; }
+        internal bool RequiresScriptRequest => Source == "script" && !IsLocalBody;
         public string BodyPath { get; set; }
         public string ETag { get; set; }
         public string LastModified { get; set; }
