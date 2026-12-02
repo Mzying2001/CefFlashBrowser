@@ -8,6 +8,7 @@ using Mzying2001.MonkeySharp.Core.Apis;
 using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -63,6 +64,57 @@ namespace CefFlashBrowser.Tests
             Assert.AreEqual(DownloadState.Replaced, original.State);
             Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
             Assert.IsTrue(await files.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+        }
+
+        [TestMethod]
+        public async Task OverwriteThroughJunctionRevokesPreviousRecordBeforeAndAfterRestart()
+        {
+            var target = Directory.CreateDirectory(Path.Combine(_directory, "target"));
+            var junction = Path.Combine(_directory, "junction");
+            using (var command = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /c mklink /J junction target")
+            {
+                WorkingDirectory = _directory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }))
+            {
+                command.WaitForExit();
+                Assert.AreEqual(0, command.ExitCode, command.StandardOutput.ReadToEnd() + command.StandardError.ReadToEnd());
+            }
+
+            try
+            {
+                var files = new DownloadFileOwnership();
+                var original = CreateRecord();
+                var replacement = CreateRecord();
+                original.FilePath = Path.Combine(target.FullName, original.FileName);
+                replacement.FilePath = Path.Combine(junction, replacement.FileName);
+                original.PartialPath = Path.Combine(target.FullName, "original.part");
+                replacement.PartialPath = Path.Combine(junction, "replacement.part");
+                replacement.Overwrite = true;
+                File.WriteAllText(original.PartialPath, "original");
+                File.WriteAllText(replacement.PartialPath, "replacement");
+
+                await files.CommitAsync(original, CancellationToken.None);
+                Assert.AreSame(original, await files.CommitAsync(replacement, CancellationToken.None));
+                Assert.AreEqual(DownloadState.Replaced, original.State);
+                Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
+                Assert.IsTrue(await files.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+
+                original.State = DownloadState.Completed;
+                original.Finished = replacement.Finished.Value.AddMinutes(-1);
+                var restored = new DownloadFileOwnership();
+                CollectionAssert.AreEqual(new[] { original }, restored.Restore(new[] { original, replacement }).ToArray());
+                Assert.IsFalse(await restored.TryUseAsync(original, File.Delete));
+                Assert.IsTrue(await restored.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+            }
+            finally
+            {
+                Directory.Delete(junction);
+            }
         }
 
         [TestMethod]
