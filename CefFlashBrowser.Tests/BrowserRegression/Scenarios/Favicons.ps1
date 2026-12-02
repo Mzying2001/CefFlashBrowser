@@ -125,6 +125,8 @@ function Test-BrowserIconDataUrls($Context) {
 
 function Test-BrowserIconHttpCache($Context, [switch]$VerifyFailureRetry) {
     $fixture = New-Object FaviconHttpFixture
+    $loader = [CefFlashBrowser.Views.Custom.BrowserIcon].Assembly.GetType('CefFlashBrowser.Views.Custom.BrowserIconImageLoader')
+    $configureProxy = $loader.GetMethod('ConfigureProxy', [Reflection.BindingFlags]'Static,NonPublic')
     $window = New-Object System.Windows.Window
     $panel = New-Object System.Windows.Controls.StackPanel
     $window.Content = $panel
@@ -195,7 +197,23 @@ function Test-BrowserIconHttpCache($Context, [switch]$VerifyFailureRetry) {
                 [object]::ReferenceEquals($firstImage.Source, $secondImage.Source) -and
                 [object]::ReferenceEquals($firstImage.Source, $thirdImage.Source)) 'the cooldown allows exactly one retry and the recovered image is shared'
         }
+        $proxy = New-Object CefFlashBrowser.Models.ProxySettings
+        $proxy.EnableProxy = $true
+        $proxy.IP = '127.0.0.1'
+        $proxy.Port = ([Uri]$fixture.BaseUrl).Port.ToString()
+        $null = $configureProxy.Invoke($null, [object[]]@($proxy.PSObject.BaseObject))
+        $first.FaviconUrl = 'http://favicon-proxy.invalid/icon.SVG'
+        Wait-Regression $Context { Test-SvgFavicon $first } 'HTTP icon loads through the configured application proxy'
+        Assert-Regression ($fixture.ProxyRequests -eq 1) 'application proxy received the icon request'
+
+        $proxy.Port = 'invalid'
+        $null = $configureProxy.Invoke($null, [object[]]@($proxy.PSObject.BaseObject))
+        $requests = $fixture.SvgPathRequests
+        $first.FaviconUrl = $fixture.BaseUrl + '/icon.SVG?invalid-proxy'
+        Wait-Regression $Context { $first.HasImageFailed } 'invalid proxy settings show the fallback icon'
+        Assert-Regression ($fixture.SvgPathRequests -eq $requests) 'invalid app proxy does not fall back to a direct request'
     } finally {
+        $null = $configureProxy.Invoke($null, [object[]]@($null))
         $window.Close()
         $fixture.Dispose()
     }
