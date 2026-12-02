@@ -159,6 +159,37 @@ namespace CefFlashBrowser.Tests
 
         #region Write & round-trip tests
 
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SaveAmf3_RejectsEmptyDynamicNamesWithoutOverwritingFile(bool array)
+        {
+            var path = GetTempSolPath();
+            using (var file = SolFileWrapper.CreateEmpty(path))
+            {
+                file.Save();
+                var original = File.ReadAllBytes(path);
+                var value = new SolValueWrapper().SetValue(42);
+
+                if (array)
+                {
+                    var container = new SolArrayWrapper();
+                    container.Assoc.Add(string.Empty, value);
+                    file.Data["container"] = new SolValueWrapper().SetValue(container);
+                }
+                else
+                {
+                    var container = new SolObjectWrapper();
+                    container.Props.Add(string.Empty, value);
+                    file.Data["container"] = new SolValueWrapper().SetValue(container);
+                }
+
+                var error = Assert.ThrowsException<Exception>(() => file.Save());
+                StringAssert.Contains(error.Message, "cannot be empty");
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+            }
+        }
+
         [TestMethod]
         public void RoundTrip_IntValue()
         {
