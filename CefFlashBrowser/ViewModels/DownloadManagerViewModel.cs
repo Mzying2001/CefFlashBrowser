@@ -155,6 +155,7 @@ namespace CefFlashBrowser.ViewModels
         private async Task OpenFolderAsync()
         {
             var record = _selected?.Record;
+
             if (string.IsNullOrEmpty(record?.FilePath) || record.State == DownloadState.Replaced)
                 return;
 

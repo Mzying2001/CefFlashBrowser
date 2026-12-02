@@ -410,6 +410,7 @@ namespace CefFlashBrowser.ViewModels
                         Messenger.Global.Send(MessageTokens.CLOSE_ALL_BROWSERS, null);
                         Messenger.Global.Send(MessageTokens.CLOSE_MAINWINDOW, null);
                         Program.StopUserScriptsForExit();
+
                         if (CefSharp.Cef.IsInitialized)
                             CefSharp.Cef.Shutdown();
 

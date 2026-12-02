@@ -64,6 +64,7 @@ namespace CefFlashBrowser.Services.Downloads
         private DownloadRecord ReplaceOwner(string path, DownloadRecord record)
         {
             _owners.TryGetValue(path, out var previous);
+
             if (record == null)
                 _owners.Remove(path);
             else
@@ -89,6 +90,7 @@ namespace CefFlashBrowser.Services.Downloads
             try
             {
                 string path = NormalizePath(record.FilePath);
+
                 if (record.State != DownloadState.Completed || path == null
                     || (_owners.TryGetValue(path, out var owner) && owner != record))
                     return false;
@@ -128,7 +130,10 @@ namespace CefFlashBrowser.Services.Downloads
             if (string.IsNullOrEmpty(path))
                 return null;
 
-            try { return Path.GetFullPath(path); }
+            try
+            {
+                return Path.GetFullPath(path);
+            }
             catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is IOException)
             {
                 return null;
