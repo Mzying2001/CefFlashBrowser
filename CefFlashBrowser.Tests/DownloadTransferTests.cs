@@ -44,6 +44,105 @@ namespace CefFlashBrowser.Tests
         }
 
         [TestMethod]
+        public async Task OverwriteMakesPreviousRecordUnavailableOnlyAfterCommit()
+        {
+            var files = new DownloadFileOwnership();
+            var original = CreateRecord();
+            var replacement = CreateRecord();
+            original.PartialPath = Path.Combine(_directory, "original.part");
+            replacement.PartialPath = Path.Combine(_directory, "replacement.part");
+            replacement.Overwrite = true;
+            File.WriteAllText(original.PartialPath, "original");
+
+            await files.CommitAsync(original, CancellationToken.None);
+            await Assert.ThrowsExceptionAsync<FileNotFoundException>(() => files.CommitAsync(replacement, CancellationToken.None));
+            Assert.IsTrue(await files.TryUseAsync(original, path => Assert.AreEqual("original", File.ReadAllText(path))));
+
+            File.WriteAllText(replacement.PartialPath, "replacement");
+            Assert.AreSame(original, await files.CommitAsync(replacement, CancellationToken.None));
+            Assert.AreEqual(DownloadState.Replaced, original.State);
+            Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
+            Assert.IsTrue(await files.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+        }
+
+        [TestMethod]
+        public async Task ReplacementWaitsForAnInProgressFileAction()
+        {
+            var files = new DownloadFileOwnership();
+            var original = CreateRecord();
+            var replacement = CreateRecord();
+            original.PartialPath = Path.Combine(_directory, "original.part");
+            replacement.PartialPath = Path.Combine(_directory, "replacement.part");
+            replacement.Overwrite = true;
+            File.WriteAllText(original.PartialPath, "original");
+            File.WriteAllText(replacement.PartialPath, "replacement");
+            await files.CommitAsync(original, CancellationToken.None);
+
+            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var fileAction = Task.Run(() => files.TryUseAsync(original, path =>
+            {
+                started.SetResult(true);
+                release.Task.GetAwaiter().GetResult();
+                Assert.AreEqual("original", File.ReadAllText(path));
+            }));
+
+            await started.Task;
+            var commit = files.CommitAsync(replacement, CancellationToken.None);
+            try
+            {
+                Assert.IsFalse(commit.IsCompleted);
+            }
+            finally
+            {
+                release.SetResult(true);
+            }
+
+            Assert.IsTrue(await fileAction);
+            Assert.AreSame(original, await commit);
+            Assert.AreEqual(DownloadState.Replaced, original.State);
+        }
+
+        [TestMethod]
+        public async Task ReplacementDoesNotChangeAnActiveRetryState()
+        {
+            var files = new DownloadFileOwnership();
+            var original = CreateRecord();
+            var replacement = CreateRecord();
+            original.PartialPath = Path.Combine(_directory, "original.part");
+            replacement.PartialPath = Path.Combine(_directory, "replacement.part");
+            replacement.Overwrite = true;
+            File.WriteAllText(original.PartialPath, "original");
+            File.WriteAllText(replacement.PartialPath, "replacement");
+            await files.CommitAsync(original, CancellationToken.None);
+
+            original.State = DownloadState.Downloading;
+
+            Assert.IsNull(await files.CommitAsync(replacement, CancellationToken.None));
+            Assert.AreEqual(DownloadState.Downloading, original.State);
+            Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
+        }
+
+        [TestMethod]
+        public async Task RestoreMakesOnlyLatestCompletedRecordAvailableForAPath()
+        {
+            var older = CreateRecord();
+            var newer = CreateRecord();
+            older.FilePath = Path.Combine(_directory, ".", "FILE.BIN");
+            older.State = newer.State = DownloadState.Completed;
+            older.Finished = DateTime.UtcNow.AddMinutes(-1);
+            newer.Finished = DateTime.UtcNow;
+            File.WriteAllText(newer.FilePath, "latest");
+
+            var files = new DownloadFileOwnership();
+            CollectionAssert.AreEqual(new[] { older }, files.Restore(new[] { newer, older }).ToArray());
+
+            Assert.AreEqual(DownloadState.Replaced, older.State);
+            Assert.IsFalse(await files.TryUseAsync(older, File.Delete));
+            Assert.IsTrue(await files.TryUseAsync(newer, path => Assert.AreEqual("latest", File.ReadAllText(path))));
+        }
+
+        [TestMethod]
         public async Task PauseResumeUsesActualPartialBytesAndSingleCompletion()
         {
             var record = CreateRecord();
