@@ -194,19 +194,18 @@ namespace CefFlashBrowser.Services.Downloads
 
             try
             {
-                var path = await Task.Run(() => DownloadFiles.Commit(Record.PartialPath, Record.FilePath, Record.Overwrite));
-
-                lock (Record.SyncRoot)
+                await Task.Run(async () =>
                 {
-                    Record.FilePath = path;
-                    Record.FileName = Path.GetFileName(path);
-                    Record.PartialPath = null;
-                    Record.Received = new FileInfo(path).Length;
-                    Record.Total = Record.Received;
-                    Record.State = DownloadState.Completed;
-                    Record.Finished = DateTime.UtcNow;
-                    Record.Speed = 0;
-                }
+                    var length = new FileInfo(Record.PartialPath).Length;
+
+                    lock (Record.SyncRoot)
+                    {
+                        Record.Received = length;
+                        Record.Total = length;
+                    }
+
+                    await _manager.CommitFileAsync(Record, CancellationToken.None).ConfigureAwait(false);
+                });
             }
             catch (Exception error)
             {
@@ -384,7 +383,7 @@ namespace CefFlashBrowser.Services.Downloads
             finally
             {
                 _released.TrySetResult(true);
-                _confirmedSave?.TrySetResult(Record.State == DownloadState.Completed ? Record.FilePath : null);
+                _confirmedSave?.TrySetResult(Record.HasCompleted ? Record.FilePath : null);
             }
         }
     }

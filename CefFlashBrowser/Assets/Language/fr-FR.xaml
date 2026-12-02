@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">Téléchargement en cours</sys:String>
     <sys:String x:Key="downloads_Paused">Suspendu</sys:String>
     <sys:String x:Key="downloads_Completed">Terminé</sys:String>
+    <sys:String x:Key="downloads_Replaced">Remplacé par un téléchargement plus récent</sys:String>
     <sys:String x:Key="downloads_Cancelled">Annulé</sys:String>
     <sys:String x:Key="downloads_Failed">Échec</sys:String>
     <sys:String x:Key="downloads_TimedOut">Délai dépassé</sys:String>

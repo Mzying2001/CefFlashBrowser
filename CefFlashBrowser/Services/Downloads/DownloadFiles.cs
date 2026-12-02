@@ -1,6 +1,8 @@
+using CefFlashBrowser.Models.Downloads;
 using CefFlashBrowser.Utils;
 using System;
 using System.IO;
+using System.Threading;
 
 namespace CefFlashBrowser.Services.Downloads
 {
@@ -64,6 +66,21 @@ namespace CefFlashBrowser.Services.Downloads
             }
 
             throw new IOException("No unused download file name was available.");
+        }
+
+        internal static void CommitRecord(DownloadRecord record, CancellationToken token)
+        {
+            lock (record.SyncRoot)
+            {
+                token.ThrowIfCancellationRequested();
+                record.FilePath = Commit(record.PartialPath, record.FilePath, record.Overwrite);
+                record.FileName = Path.GetFileName(record.FilePath);
+                record.PartialPath = null;
+                record.State = DownloadState.Completed;
+                record.Finished = DateTime.UtcNow;
+                record.FileMissing = false;
+                record.Speed = 0;
+            }
         }
 
         public static void DeletePartial(string path)

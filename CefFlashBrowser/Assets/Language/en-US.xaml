@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">Downloading</sys:String>
     <sys:String x:Key="downloads_Paused">Paused</sys:String>
     <sys:String x:Key="downloads_Completed">Completed</sys:String>
+    <sys:String x:Key="downloads_Replaced">Replaced by a newer download</sys:String>
     <sys:String x:Key="downloads_Cancelled">Cancelled</sys:String>
     <sys:String x:Key="downloads_Failed">Failed</sys:String>
     <sys:String x:Key="downloads_TimedOut">Timed out</sys:String>

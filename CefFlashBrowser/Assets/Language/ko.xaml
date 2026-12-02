@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">다운로드 중</sys:String>
     <sys:String x:Key="downloads_Paused">일시 중지됨</sys:String>
     <sys:String x:Key="downloads_Completed">완료됨</sys:String>
+    <sys:String x:Key="downloads_Replaced">더 최근 다운로드로 대체됨</sys:String>
     <sys:String x:Key="downloads_Cancelled">취소됨</sys:String>
     <sys:String x:Key="downloads_Failed">실패</sys:String>
     <sys:String x:Key="downloads_TimedOut">시간 초과</sys:String>

@@ -33,6 +33,7 @@ namespace CefFlashBrowser.Services.Downloads
         private readonly DatabaseService _database;
         private readonly ILogger _logger;
         private readonly LanguageService _language;
+        private readonly DownloadFileOwnership _files = new DownloadFileOwnership();
         private readonly Dictionary<string, IDownloadTransfer> _transfers = new Dictionary<string, IDownloadTransfer>();
         private readonly List<Task> _cleanup = new List<Task>();
         private readonly DispatcherTimer _timer;
@@ -64,7 +65,12 @@ namespace CefFlashBrowser.Services.Downloads
 
             try
             {
-                foreach (var record in _database.GetDownloadsAsync().GetAwaiter().GetResult())
+                var records = _database.GetDownloadsAsync().GetAwaiter().GetResult();
+
+                foreach (var record in _files.Restore(records))
+                    _pending[record.Id] = record;
+
+                foreach (var record in records)
                     Items.Add(CreateItem(record));
             }
             catch (Exception error)
@@ -112,6 +118,9 @@ namespace CefFlashBrowser.Services.Downloads
             if (IsStopping)
                 throw new InvalidOperationException("The download manager is stopping.");
 
+            if (transfer is HttpDownloadTransfer http)
+                http.CommitFileAsync = CommitFileAsync;
+
             _transfers[transfer.Record.Id] = transfer;
             transfer.Changed += TransferChanged;
             transfer.Finished += TransferFinished;
@@ -136,7 +145,7 @@ namespace CefFlashBrowser.Services.Downloads
 
         public bool CanRestore(DownloadRecord record)
         {
-            return record.Method == "GET" && (record.IsLocalBody ? File.Exists(record.BodyPath)
+            return record.State != DownloadState.Replaced && record.Method == "GET" && (record.IsLocalBody ? File.Exists(record.BodyPath)
                 : Uri.TryCreate(record.Url, UriKind.Absolute, out var url) && (url.Scheme == "http" || url.Scheme == "https"));
         }
 
@@ -149,14 +158,18 @@ namespace CefFlashBrowser.Services.Downloads
 
             if (transfer == null || !transfer.CanResume)
             {
-                if (!CanRestore(record))
-                    throw new IOException(_language.GetString("downloads_sourceUnavailable"));
+                lock (record.SyncRoot)
+                {
+                    if (!CanRestore(record))
+                        throw new IOException(_language.GetString("downloads_sourceUnavailable"));
+
+                    record.State = DownloadState.Interrupted;
+                    record.Finished = null;
+                }
 
                 if (transfer != null)
                     Unsubscribe(transfer);
 
-                record.State = DownloadState.Interrupted;
-                record.Finished = null;
                 transfer = new HttpDownloadTransfer(record, Http, SelectDestinationAsync);
                 Accept(transfer);
             }
@@ -201,28 +214,50 @@ namespace CefFlashBrowser.Services.Downloads
             if (item.IsActive && !Confirm("downloads_confirmRemoveActive"))
                 return;
 
-            if (item.Record.State != DownloadState.Completed)
+            if (!item.Record.HasCompleted)
                 await CancelTransferAsync(item.Record);
 
             RemoveItem(item);
             await SaveAsync();
         }
 
-        public Task DeleteFileAsync(DownloadRecord record)
+        public async Task DeleteFileAsync(DownloadRecord record)
         {
-            if (!Confirm("downloads_confirmDeleteFile"))
-                return Task.CompletedTask;
+            if (record.State != DownloadState.Completed || !Confirm("downloads_confirmDeleteFile"))
+                return;
 
-            File.Delete(record.FilePath);
+            await UseFileAsync(record, File.Delete);
             Refresh();
-            return Task.CompletedTask;
+        }
+
+        internal Task<bool> UseFileAsync(DownloadRecord record, Action<string> action)
+        {
+            return _files.TryUseAsync(record, action);
+        }
+
+        internal async Task CommitFileAsync(DownloadRecord record, CancellationToken token)
+        {
+            var replaced = await _files.CommitAsync(record, token).ConfigureAwait(false);
+            if (replaced == null)
+                return;
+
+            Post(() =>
+            {
+                if (Items.Any(item => ReferenceEquals(item.Record, replaced)))
+                    _pending[replaced.Id] = replaced;
+
+                if (Items.Any(item => ReferenceEquals(item.Record, record)))
+                    _pending[record.Id] = record;
+
+                Refresh(false);
+            });
         }
 
         public async Task ClearFinishedAsync()
         {
             foreach (var item in Items.Where(item => !item.IsActive && item.Record.State != DownloadState.Interrupted).ToArray())
             {
-                if (item.Record.State != DownloadState.Completed)
+                if (!item.Record.HasCompleted)
                 {
                     DownloadFiles.DeletePartial(item.Record.PartialPath);
                     DownloadFiles.DeletePartial(item.Record.BodyPath);
@@ -243,6 +278,7 @@ namespace CefFlashBrowser.Services.Downloads
             _transfers.Remove(id);
             _pending[id] = null;
             Items.Remove(item);
+            _ = _files.ForgetAsync(item.Record);
         }
 
         public async Task<bool> SelectDestinationAsync(DownloadRecord record, CancellationToken token)

@@ -71,7 +71,7 @@ namespace CefFlashBrowser.Services
                 if (record.State == DownloadState.Downloading || record.State == DownloadState.Waiting)
                     record.State = DownloadState.Interrupted;
 
-                if (record.State != DownloadState.Completed && !string.IsNullOrEmpty(record.PartialPath))
+                if (!record.HasCompleted && !string.IsNullOrEmpty(record.PartialPath))
                     record.Received = File.Exists(record.PartialPath) ? new FileInfo(record.PartialPath).Length : 0;
             }
 

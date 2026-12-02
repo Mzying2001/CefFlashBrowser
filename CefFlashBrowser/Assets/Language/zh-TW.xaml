@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">下載中</sys:String>
     <sys:String x:Key="downloads_Paused">已暫停</sys:String>
     <sys:String x:Key="downloads_Completed">已完成</sys:String>
+    <sys:String x:Key="downloads_Replaced">已被較新的下載替換</sys:String>
     <sys:String x:Key="downloads_Cancelled">已取消</sys:String>
     <sys:String x:Key="downloads_Failed">失敗</sys:String>
     <sys:String x:Key="downloads_TimedOut">已逾時</sys:String>

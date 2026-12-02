@@ -12,7 +12,8 @@ namespace CefFlashBrowser.Models.Downloads
         Cancelled,
         Failed,
         TimedOut,
-        Interrupted
+        Interrupted,
+        Replaced
     }
 
     public sealed class DownloadRecord
@@ -36,6 +37,7 @@ namespace CefFlashBrowser.Models.Downloads
         public long Received { get; set; }
         public long? Total { get; set; }
         public DownloadState State { get; set; }
+        internal bool HasCompleted => State == DownloadState.Completed || State == DownloadState.Replaced;
         public string Error { get; set; }
         public DateTime Created { get; set; } = DateTime.UtcNow;
         public DateTime? Finished { get; set; }
