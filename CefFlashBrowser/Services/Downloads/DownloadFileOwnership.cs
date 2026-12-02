@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -147,14 +148,40 @@ namespace CefFlashBrowser.Services.Downloads
                 return null;
 
             // Resolve junctions and short names while keeping the final directory entry distinct from its link target.
-            var finalPath = Win32.TryGetFinalPath(path, followReparsePoint: false);
+            var finalPath = TryGetFinalPath(path, followReparsePoint: false);
             if (finalPath != null)
                 return finalPath;
 
             // The file may already be gone when ownership is forgotten or an attachment rollback fails.
             var parent = Path.GetDirectoryName(path);
-            var finalParent = parent == null ? null : Win32.TryGetFinalPath(parent, followReparsePoint: true);
+            var finalParent = parent == null ? null : TryGetFinalPath(parent, followReparsePoint: true);
             return finalParent == null ? path : Path.Combine(finalParent, Path.GetFileName(path));
+        }
+
+        private static string TryGetFinalPath(string path, bool followReparsePoint)
+        {
+            uint flags = Win32.FILE_FLAG_BACKUP_SEMANTICS;
+
+            if (!followReparsePoint)
+                flags |= Win32.FILE_FLAG_OPEN_REPARSE_POINT;
+
+            using (var handle = Win32.CreateFileW(path, 0, FileShare.ReadWrite | FileShare.Delete,
+                IntPtr.Zero, FileMode.Open, flags, IntPtr.Zero))
+            {
+                if (handle.IsInvalid)
+                    return null;
+
+                var buffer = new StringBuilder(260);
+                uint length = Win32.GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+
+                if (length >= buffer.Capacity)
+                {
+                    buffer.EnsureCapacity(checked((int)length));
+                    length = Win32.GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+                }
+
+                return length > 0 && length < buffer.Capacity ? buffer.ToString() : null;
+            }
         }
     }
 }
