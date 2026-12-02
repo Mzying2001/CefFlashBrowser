@@ -388,7 +388,7 @@
 
     <!--Message-->
     <sys:String x:Key="message_emptyUrl">Veuillez saisir l'url.</sys:String>
-    <sys:String x:Key="message_deleteCache">Êtes-vous sûr de vouloir supprimer les caches ? Le navigateur devra redémarrer.</sys:String>
+    <sys:String x:Key="message_deleteCache">Vider le cache et redémarrer le navigateur ? Les sauvegardes des jeux Flash seront conservées.</sys:String>
     <sys:String x:Key="message_restart">Voulez-vous redémarrer le programme?</sys:String>
     <sys:String x:Key="message_removeItem">Êtes-vous sûr de vouloir supprimer "{0}" ?</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">Voulez-vous quitter cette page ?</sys:String>

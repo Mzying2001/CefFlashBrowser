@@ -388,7 +388,7 @@
 
     <!--Message-->
     <sys:String x:Key="message_emptyUrl">URL을 입력하세요.</sys:String>
-    <sys:String x:Key="message_deleteCache">모든 캐시를 삭제하시겠습니까? 브라우저가 다시 시작됩니다.</sys:String>
+    <sys:String x:Key="message_deleteCache">캐시를 삭제하고 브라우저를 다시 시작하시겠습니까? Flash 게임 저장 데이터는 유지됩니다.</sys:String>
     <sys:String x:Key="message_restart">프로그램을 다시 시작하시겠습니까?</sys:String>
     <sys:String x:Key="message_removeItem">"{0}"을(를) 제거하시겠습니까?</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">이 페이지를 떠나시겠습니까?</sys:String>

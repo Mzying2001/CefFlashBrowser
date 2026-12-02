@@ -388,7 +388,7 @@
 
     <!--Message-->
     <sys:String x:Key="message_emptyUrl">Введите URL.</sys:String>
-    <sys:String x:Key="message_deleteCache">Удалить весь кэш? Браузер будет перезапущен.</sys:String>
+    <sys:String x:Key="message_deleteCache">Очистить кэш и перезапустить браузер? Сохранения Flash-игр будут сохранены.</sys:String>
     <sys:String x:Key="message_restart">Перезапустить программу?</sys:String>
     <sys:String x:Key="message_removeItem">Удалить "{0}"?</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">Покинуть эту страницу?</sys:String>

@@ -388,7 +388,7 @@
 
     <!--提示訊息-->
     <sys:String x:Key="message_emptyUrl">請輸入網址。</sys:String>
-    <sys:String x:Key="message_deleteCache">確定要清除所有快取嗎？瀏覽器將會重新啟動。</sys:String>
+    <sys:String x:Key="message_deleteCache">確定要清除快取並重新啟動瀏覽器嗎？Flash 遊戲存檔將會保留。</sys:String>
     <sys:String x:Key="message_restart">是否要重新啟動程式？</sys:String>
     <sys:String x:Key="message_removeItem">確定要移除「{0}」嗎？</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">確定要離開此頁面嗎？</sys:String>

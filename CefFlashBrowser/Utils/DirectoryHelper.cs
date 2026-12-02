@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -96,6 +97,47 @@ namespace CefFlashBrowser.Utils
             if (recreateEmpty)
             {
                 Directory.CreateDirectory(dir);
+            }
+        }
+
+        public static void MoveDirectoryContentsToPendingDelete(string dir, string preservedDirectory)
+        {
+            string root = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            string preserved = Path.GetFullPath(preservedDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+            if (!preserved.StartsWith(root, StringComparison.OrdinalIgnoreCase) || preserved.Length <= root.Length)
+                throw new ArgumentException("The preserved directory must be inside the directory being cleared.", nameof(preservedDirectory));
+
+            var segments = preserved.Substring(root.Length).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var pending = GetDeleteMeDirectoryPath(root);
+            var current = root;
+
+            foreach (string segment in segments)
+            {
+                if (!Directory.Exists(current))
+                    break;
+
+                var next = Path.Combine(current, segment);
+                foreach (string entry in Directory.EnumerateFileSystemEntries(current).ToArray())
+                {
+                    if (string.Equals(entry, next, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    Directory.CreateDirectory(pending);
+                    string destination = Path.Combine(pending, Path.GetFileName(entry));
+
+                    if ((File.GetAttributes(entry) & FileAttributes.Directory) != 0)
+                        Directory.Move(entry, destination);
+                    else
+                        File.Move(entry, destination);
+                }
+
+                if (!Directory.Exists(next) || (File.GetAttributes(next) & FileAttributes.ReparsePoint) != 0)
+                    break;
+
+                current = next;
+                pending = Path.Combine(pending, segment);
             }
         }
 
