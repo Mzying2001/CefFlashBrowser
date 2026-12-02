@@ -38,17 +38,7 @@ namespace CefFlashBrowser.Services.UserScripts
                 };
 
                 if (proxy?.EnableProxy == true)
-                {
-                    if (!int.TryParse(proxy.Port, out var port) || port <= 0 || port > 65535)
-                        throw new ArgumentException("Invalid installation-content proxy port.", nameof(proxy));
-
-                    var address = new UriBuilder("http", proxy.IP, port).Uri;
-
-                    http.Proxy = new WebProxy(address)
-                    {
-                        Credentials = string.IsNullOrEmpty(proxy.UserName) ? null : new NetworkCredential(proxy.UserName, proxy.PlainPassword)
-                    };
-                }
+                    http.Proxy = proxy.CreateWebProxy();
 
                 handler = http;
             }

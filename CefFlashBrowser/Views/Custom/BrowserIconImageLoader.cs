@@ -1,3 +1,4 @@
+using CefFlashBrowser.Models;
 using CefFlashBrowser.Utils;
 using SharpVectors.Converters;
 using SharpVectors.Dom;
@@ -21,6 +22,32 @@ namespace CefFlashBrowser.Views.Custom
     {
         private static readonly Dictionary<string, Task<HttpIconResult>> HttpIconCache =
             new Dictionary<string, Task<HttpIconResult>>(StringComparer.Ordinal);
+
+        private static IWebProxy _proxy;
+        private static bool _invalidProxy;
+
+        internal static void ConfigureProxy(ProxySettings settings)
+        {
+            IWebProxy proxy = null;
+            bool invalid = false;
+
+            if (settings?.EnableProxy == true)
+            {
+                try { proxy = settings.CreateWebProxy(); }
+                catch (Exception error) when (error is ArgumentException || error is UriFormatException)
+                {
+                    LogHelper.LogError("Invalid proxy settings for browser icons", error);
+                    invalid = true;
+                }
+            }
+
+            lock (HttpIconCache)
+            {
+                _proxy = proxy;
+                _invalidProxy = invalid;
+                HttpIconCache.Clear();
+            }
+        }
 
         internal static bool CanLoad(Uri uri)
         {
@@ -51,10 +78,14 @@ namespace CefFlashBrowser.Views.Custom
 
             lock (HttpIconCache)
             {
+                if (_invalidProxy)
+                    return null;
+
                 if (!HttpIconCache.TryGetValue(key, out load)
                     || (load.Status == TaskStatus.RanToCompletion && load.Result.CanRetry))
                 {
-                    HttpIconCache[key] = load = Task.Run(() => DownloadHttpIconAsync(uri));
+                    var proxy = _proxy;
+                    HttpIconCache[key] = load = Task.Run(() => DownloadHttpIconAsync(uri, proxy));
                 }
             }
 
@@ -70,12 +101,12 @@ namespace CefFlashBrowser.Views.Custom
             return (await load.ConfigureAwait(false)).Source;
         }
 
-        private static async Task<HttpIconResult> DownloadHttpIconAsync(Uri uri)
+        private static async Task<HttpIconResult> DownloadHttpIconAsync(Uri uri, IWebProxy proxy)
         {
             ImageSource source = null;
             try
             {
-                source = await ReadHttpImageAsync(uri).ConfigureAwait(false);
+                source = await ReadHttpImageAsync(uri, proxy).ConfigureAwait(false);
             }
             catch (Exception)
             {
@@ -152,11 +183,14 @@ namespace CefFlashBrowser.Views.Custom
             return Convert.FromBase64String(base64);
         }
 
-        private static async Task<ImageSource> ReadHttpImageAsync(Uri uri)
+        private static async Task<ImageSource> ReadHttpImageAsync(Uri uri, IWebProxy proxy)
         {
             using (var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
             {
                 var request = WebRequest.CreateHttp(uri);
+                if (proxy != null)
+                    request.Proxy = proxy;
+
                 request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
 
                 try

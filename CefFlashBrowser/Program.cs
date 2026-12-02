@@ -11,6 +11,7 @@ using CefFlashBrowser.Services.UserScripts;
 using CefFlashBrowser.Services.UserScripts.Persistence;
 using CefFlashBrowser.Singleton;
 using CefFlashBrowser.Utils;
+using CefFlashBrowser.Views.Custom;
 using CefSharp;
 using Mzying2001.SimpleMvvm.Ioc;
 using Mzying2001.SimpleMvvm.Messaging;
@@ -96,6 +97,7 @@ namespace CefFlashBrowser
                 if (isNewInstance)
                 {
                     _dataInitialized = GlobalData.InitData();
+                    BrowserIconImageLoader.ConfigureProxy(GlobalData.Settings.ProxySettings);
 
                     var app = new App();
                     app.InitializeComponent();
