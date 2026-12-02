@@ -10,9 +10,9 @@
 
 namespace utils
 {
-    std::vector<uint8_t> ReadFile(const std::string& path);
+    std::vector<uint8_t> ReadFile(const std::wstring& path);
 
-    void WriteFile(const std::string& path, const std::vector<uint8_t>& data);
+    void WriteFile(const std::wstring& path, const std::vector<uint8_t>& data);
 
     bool IsBigEndian();
 
