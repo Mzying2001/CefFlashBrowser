@@ -18,10 +18,12 @@ public sealed class FaviconHttpFixture : IDisposable
     private readonly Task acceptTask;
     private int slowRequests;
     private int svgPathRequests;
+    private int proxyRequests;
     private int recoveringIconRequests;
     public string BaseUrl { get; private set; }
     public int SlowRequests { get { return Volatile.Read(ref slowRequests); } }
     public int SvgPathRequests { get { return Volatile.Read(ref svgPathRequests); } }
+    public int ProxyRequests { get { return Volatile.Read(ref proxyRequests); } }
     public int RecoveringIconRequests { get { return Volatile.Read(ref recoveringIconRequests); } }
 
     public FaviconHttpFixture()
@@ -57,6 +59,11 @@ public sealed class FaviconHttpFixture : IDisposable
                 if (request == null)
                     return;
                 string requestPath = request.Split(' ')[1];
+                if (requestPath.StartsWith("http://favicon-proxy.invalid/", StringComparison.Ordinal))
+                {
+                    Interlocked.Increment(ref proxyRequests);
+                    requestPath = new Uri(requestPath).PathAndQuery;
+                }
                 string path = requestPath.Split('?')[0];
                 while (!string.IsNullOrEmpty(await reader.ReadLineAsync().ConfigureAwait(false))) { }
                 if (path == "/slow-bad.png" || path == "/slow.svg")

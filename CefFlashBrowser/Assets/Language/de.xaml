@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">Wird heruntergeladen</sys:String>
     <sys:String x:Key="downloads_Paused">Pausiert</sys:String>
     <sys:String x:Key="downloads_Completed">Abgeschlossen</sys:String>
+    <sys:String x:Key="downloads_Replaced">Durch einen neueren Download ersetzt</sys:String>
     <sys:String x:Key="downloads_Cancelled">Abgebrochen</sys:String>
     <sys:String x:Key="downloads_Failed">Fehlgeschlagen</sys:String>
     <sys:String x:Key="downloads_TimedOut">Zeitüberschreitung</sys:String>
@@ -388,7 +389,7 @@
 
     <!--Message-->
     <sys:String x:Key="message_emptyUrl">Bitte geben Sie die URL ein.</sys:String>
-    <sys:String x:Key="message_deleteCache">Möchten Sie wirklich alle Caches löschen? Der Browser wird neu gestartet.</sys:String>
+    <sys:String x:Key="message_deleteCache">Cache leeren und den Browser neu starten? Flash-Spielstände bleiben erhalten.</sys:String>
     <sys:String x:Key="message_restart">Möchten Sie das Programm neu starten?</sys:String>
     <sys:String x:Key="message_removeItem">Möchten Sie "{0}" wirklich entfernen?</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">Möchten Sie diese Seite verlassen?</sys:String>

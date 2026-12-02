@@ -2,6 +2,8 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.Models;
 using CefFlashBrowser.Utils;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -10,6 +12,37 @@ namespace CefFlashBrowser.Tests
     [TestClass]
     public class ProxySettingsTests
     {
+        [TestMethod]
+        public void CreateWebProxy_UsesConfiguredAddressAndCredentials()
+        {
+            var settings = new ProxySettings
+            {
+                IP = "127.0.0.1",
+                Port = "8080",
+                UserName = "example-user",
+                PlainPassword = "example-password"
+            };
+
+            var proxy = settings.CreateWebProxy();
+
+            Assert.AreEqual(new Uri("http://127.0.0.1:8080"), proxy.Address);
+            var credentials = (NetworkCredential)proxy.Credentials;
+            Assert.AreEqual(settings.UserName, credentials.UserName);
+            Assert.AreEqual(settings.PlainPassword, credentials.Password);
+        }
+
+        [DataTestMethod]
+        [DataRow("", "8080")]
+        [DataRow("http://example.test", "8080")]
+        [DataRow("example.test", "0")]
+        [DataRow("example.test", "65536")]
+        public void CreateWebProxy_RejectsInvalidConfiguration(string host, string port)
+        {
+            var settings = new ProxySettings { IP = host, Port = port };
+
+            Assert.ThrowsException<ArgumentException>(() => settings.CreateWebProxy());
+        }
+
         [TestMethod]
         public void SerializeAndDeserialize_Settings_StoresOnlyCiphertextAndRestoresPassword()
         {

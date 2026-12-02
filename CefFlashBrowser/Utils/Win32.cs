@@ -1,4 +1,6 @@
+using Microsoft.Win32.SafeHandles;
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -56,6 +58,33 @@ namespace CefFlashBrowser.Utils
         internal const uint SHGFI_USEFILEATTRIBUTES = 0x00000010;
         internal const uint SHGFI_ICON = 0x00000100;
         internal const uint COINIT_MULTITHREADED = 0;
+
+        private const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+        private const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
+
+        internal static string TryGetFinalPath(string path, bool followReparsePoint)
+        {
+            uint flags = FILE_FLAG_BACKUP_SEMANTICS;
+            if (!followReparsePoint)
+                flags |= FILE_FLAG_OPEN_REPARSE_POINT;
+
+            using (var handle = CreateFileW(path, 0, FileShare.ReadWrite | FileShare.Delete,
+                IntPtr.Zero, FileMode.Open, flags, IntPtr.Zero))
+            {
+                if (handle.IsInvalid)
+                    return null;
+
+                var buffer = new StringBuilder(260);
+                uint length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+                if (length >= buffer.Capacity)
+                {
+                    buffer.EnsureCapacity(checked((int)length));
+                    length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+                }
+
+                return length > 0 && length < buffer.Capacity ? buffer.ToString() : null;
+            }
+        }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         internal struct SHFILEINFOW
@@ -163,6 +192,13 @@ namespace CefFlashBrowser.Utils
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
         public static extern IntPtr LoadLibraryExW(string fileName, IntPtr file, uint flags);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern SafeFileHandle CreateFileW(string fileName, uint desiredAccess, FileShare shareMode,
+            IntPtr securityAttributes, FileMode creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern uint GetFinalPathNameByHandleW(SafeFileHandle file, StringBuilder path, uint capacity, uint flags);
 
         [DllImport("user32.dll")]
         public static extern IntPtr GetWindowLong(IntPtr hWnd, int nIndex);

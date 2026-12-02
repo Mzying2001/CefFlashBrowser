@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">下载中</sys:String>
     <sys:String x:Key="downloads_Paused">已暂停</sys:String>
     <sys:String x:Key="downloads_Completed">已完成</sys:String>
+    <sys:String x:Key="downloads_Replaced">已被较新的下载替换</sys:String>
     <sys:String x:Key="downloads_Cancelled">已取消</sys:String>
     <sys:String x:Key="downloads_Failed">失败</sys:String>
     <sys:String x:Key="downloads_TimedOut">已超时</sys:String>
@@ -388,7 +389,7 @@
 
     <!--提示信息-->
     <sys:String x:Key="message_emptyUrl">请输入网址。</sys:String>
-    <sys:String x:Key="message_deleteCache">确定要清除所有缓存吗？浏览器将会重启。</sys:String>
+    <sys:String x:Key="message_deleteCache">确定要清除缓存并重启浏览器吗？Flash 游戏存档会保留。</sys:String>
     <sys:String x:Key="message_restart">是否要重启程序？</sys:String>
     <sys:String x:Key="message_removeItem">确定要移除“{0}”吗？</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">要离开此页面吗？</sys:String>

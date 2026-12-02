@@ -410,8 +410,11 @@ namespace CefFlashBrowser.ViewModels
                         Messenger.Global.Send(MessageTokens.CLOSE_ALL_BROWSERS, null);
                         Messenger.Global.Send(MessageTokens.CLOSE_MAINWINDOW, null);
                         Program.StopUserScriptsForExit();
-                        CefSharp.Cef.Shutdown();
-                        DirectoryHelper.MoveDirectoryToPendingDelete(GlobalData.CachesPath, recreateEmpty: true);
+
+                        if (CefSharp.Cef.IsInitialized)
+                            CefSharp.Cef.Shutdown();
+
+                        DirectoryHelper.MoveDirectoryContentsToPendingDelete(GlobalData.CachesPath, GlobalData.SharedObjectsPath);
                         break;
                     }
                     catch (Exception e)

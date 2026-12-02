@@ -167,7 +167,7 @@ namespace CefFlashBrowser.ViewModels
         {
             try
             {
-                if (solFile.FilePath == importFile)
+                if (string.Equals(Path.GetFullPath(solFile.FilePath), Path.GetFullPath(importFile), StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
@@ -181,14 +181,15 @@ namespace CefFlashBrowser.ViewModels
                 var msg = LanguageService.GetFormattedString(
                         "message_askImportFile", importFile, solFile.FileName);
 
-                WindowManager.Confirm(msg, callback: result =>
+                if (SolHelper.TryImportFile(importFile, solFile.FilePath, () =>
                 {
-                    if (result == true)
-                    {
-                        File.Copy(importFile, solFile.FilePath, true);
-                        WindowManager.Alert(LanguageService.GetString("message_imported"));
-                    }
-                });
+                    bool confirmed = false;
+                    WindowManager.Confirm(msg, callback: result => confirmed = result == true);
+                    return confirmed;
+                }))
+                {
+                    WindowManager.Alert(LanguageService.GetString("message_imported"));
+                }
 
                 return true;
             }

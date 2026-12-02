@@ -206,22 +206,24 @@ namespace CefFlashBrowser.ViewModels
             });
         }
 
+        private bool VerifyItemName(SolNodeViewModel parent, string name, SolNodeViewModel renamedItem = null)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                WindowManager.ShowError(LanguageService.GetString("error_keyOrPropEmpty"));
+                return false;
+            }
+            if (parent.Children.Any(item => item != renamedItem && item.Name is string itemName && itemName == name))
+            {
+                WindowManager.ShowError(LanguageService.GetFormattedString("error_keyOrPropAreadyExists", name));
+                return false;
+            }
+            return true;
+        }
+
         private void AddChild(SolNodeViewModel target)
         {
-            var nameVerifier = new Func<string, bool>(name =>
-            {
-                if (string.IsNullOrEmpty(name))
-                {
-                    WindowManager.ShowError(LanguageService.GetString("error_keyOrPropEmpty"));
-                    return false;
-                }
-                if (target.Children.Any(item => item.Name is string itemName && itemName == name))
-                {
-                    WindowManager.ShowError(LanguageService.GetFormattedString("error_keyOrPropAreadyExists", name));
-                    return false;
-                }
-                return true;
-            });
+            var nameVerifier = new Func<string, bool>(name => VerifyItemName(target, name));
 
             var addItemCallback = new Action<bool?, string, SolTypeDesc>((result, name, typeDesc) =>
             {
@@ -383,7 +385,7 @@ namespace CefFlashBrowser.ViewModels
 
                 WindowManager.Prompt(message: msg, defaultInputText: name, callback: (result, newName) =>
                 {
-                    if (result == true)
+                    if (result == true && (target.Parent == null || VerifyItemName(target.Parent, newName, target)))
                     {
                         try { target.Name = newName; }
                         catch (Exception e) { WindowManager.ShowError(e.Message); }

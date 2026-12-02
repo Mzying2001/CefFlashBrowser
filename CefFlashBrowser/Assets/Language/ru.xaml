@@ -370,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">Загрузка</sys:String>
     <sys:String x:Key="downloads_Paused">Приостановлено</sys:String>
     <sys:String x:Key="downloads_Completed">Завершено</sys:String>
+    <sys:String x:Key="downloads_Replaced">Заменено более новой загрузкой</sys:String>
     <sys:String x:Key="downloads_Cancelled">Отменено</sys:String>
     <sys:String x:Key="downloads_Failed">Ошибка</sys:String>
     <sys:String x:Key="downloads_TimedOut">Время ожидания истекло</sys:String>
@@ -388,7 +389,7 @@
 
     <!--Message-->
     <sys:String x:Key="message_emptyUrl">Введите URL.</sys:String>
-    <sys:String x:Key="message_deleteCache">Удалить весь кэш? Браузер будет перезапущен.</sys:String>
+    <sys:String x:Key="message_deleteCache">Очистить кэш и перезапустить браузер? Сохранения Flash-игр будут сохранены.</sys:String>
     <sys:String x:Key="message_restart">Перезапустить программу?</sys:String>
     <sys:String x:Key="message_removeItem">Удалить "{0}"?</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">Покинуть эту страницу?</sys:String>
