@@ -673,6 +673,9 @@ void sol::WriteSolArray(std::vector<uint8_t>& buffer, const SolArray& value, Sol
     WriteSolInteger(buffer, (len << 1) | 1, true);
 
     for (auto& [key, val] : value.assoc) {
+        if (key.empty()) {
+            throw std::runtime_error("An AMF3 array key cannot be empty");
+        }
         WriteSolString(buffer, key, reftable);
         WriteSolType(buffer, val.type);
         WriteSolValue(buffer, val, reftable);
@@ -731,6 +734,9 @@ void sol::WriteSolObject(std::vector<uint8_t>& buffer, const SolObject& value, S
     if (value.classdef.dynamic) {
         for (auto& [key, val] : value.props) {
             if (!members.count(key)) {
+                if (key.empty()) {
+                    throw std::runtime_error("An AMF3 dynamic property name cannot be empty");
+                }
                 WriteSolString(buffer, key, reftable);
                 WriteSolType(buffer, val.type);
                 WriteSolValue(buffer, val, reftable);
