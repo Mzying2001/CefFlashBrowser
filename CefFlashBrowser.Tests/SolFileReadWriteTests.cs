@@ -157,6 +157,73 @@ namespace CefFlashBrowser.Tests
 
         #endregion
 
+        [TestMethod]
+        public void ImportFile_RejectsInvalidDataBeforeConfirming()
+        {
+            var path = GetTempSolPath();
+            var source = GetTempSolPath("invalid.sol");
+            using (var file = SolFileWrapper.CreateEmpty(path))
+                file.Save();
+
+            var original = File.ReadAllBytes(path);
+            File.WriteAllBytes(source, new byte[] { 0, 1 });
+
+            Assert.ThrowsException<Exception>(() => SolHelper.TryImportFile(source, path, () =>
+            {
+                Assert.Fail("An invalid import must not be offered for confirmation.");
+                return true;
+            }));
+
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+            Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(path), "*.tmp").Length);
+        }
+
+        [TestMethod]
+        public void ImportFile_CancelledReadOnlyBackupRemovesTemporaryFile()
+        {
+            var path = GetTempSolPath();
+            var source = GetTempSolPath("read-only.sol");
+            using (var file = SolFileWrapper.CreateEmpty(source))
+                file.Save();
+
+            File.SetAttributes(source, FileAttributes.ReadOnly);
+            try
+            {
+                Assert.IsFalse(SolHelper.TryImportFile(source, path, () => false));
+                Assert.IsTrue((File.GetAttributes(source) & FileAttributes.ReadOnly) != 0);
+                Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(path), "*.tmp").Length);
+            }
+            finally
+            {
+                File.SetAttributes(source, FileAttributes.Normal);
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ImportFile_UsesTheValidatedSnapshotWhenConfirmed(bool confirm)
+        {
+            var path = GetTempSolPath();
+            var source = GetTempSolPath("import.sol");
+            using (var file = SolFileWrapper.CreateEmpty(path))
+                file.Save();
+            using (var file = SolFileWrapper.CreateEmpty(source))
+                file.Save();
+
+            var original = File.ReadAllBytes(path);
+            var imported = File.ReadAllBytes(source);
+
+            Assert.AreEqual(confirm, SolHelper.TryImportFile(source, path, () =>
+            {
+                File.WriteAllText(source, "changed");
+                return confirm;
+            }));
+
+            CollectionAssert.AreEqual(confirm ? imported : original, File.ReadAllBytes(path));
+            Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(path), "*.tmp").Length);
+        }
+
         #region Write & round-trip tests
 
         [DataTestMethod]
