@@ -24,8 +24,7 @@ namespace CefFlashBrowser.Views.Custom
 
         internal static bool CanLoad(Uri uri)
         {
-            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps
-                || (uri.IsFile && HasSvgExtension(uri));
+            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.IsFile;
         }
 
         internal static Task<ImageSource> LoadAsync(string url, Uri uri, CancellationToken cancellationToken)
@@ -38,8 +37,8 @@ namespace CefFlashBrowser.Views.Custom
                 if (uri == null)
                     return ReadDataUrl(url, cancellationToken);
 
-                using (var stream = File.OpenRead(uri.LocalPath))
-                    return ReadSvg(stream);
+                using (var stream = LocalIconPath.OpenRead(uri))
+                    return stream == null ? null : HasSvgExtension(uri) ? ReadSvg(stream) : ReadBitmap(stream);
             }, cancellationToken);
         }
 
