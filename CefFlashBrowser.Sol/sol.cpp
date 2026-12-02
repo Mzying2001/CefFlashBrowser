@@ -1112,6 +1112,10 @@ void sol::WriteAMF0Date(std::vector<uint8_t>& buffer, SolDouble value)
 
 void sol::WriteAMF0EcmaArray(std::vector<uint8_t>& buffer, const SolArray& value, SolWriteRefTable& reftable)
 {
+    if (!value.dense.empty()) {
+        throw std::runtime_error("AMF0 cannot represent an array with both named and indexed entries. Save as AMF3.");
+    }
+
     WriteBigEndian(buffer, (uint32_t)value.assoc.size());
 
     for (auto& [key, val] : value.assoc) {
