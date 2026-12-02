@@ -1,4 +1,5 @@
 using CefFlashBrowser.Models.Downloads;
+using CefFlashBrowser.Utils;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,7 +17,7 @@ namespace CefFlashBrowser.Services.Downloads
         internal IEnumerable<DownloadRecord> Restore(IEnumerable<DownloadRecord> records)
         {
             var paths = records.Where(record => record.State == DownloadState.Completed)
-                .GroupBy(record => NormalizePath(record.FilePath), StringComparer.OrdinalIgnoreCase);
+                .GroupBy(record => GetOwnershipPath(NormalizePath(record.FilePath)), StringComparer.OrdinalIgnoreCase);
 
             foreach (var group in paths)
             {
@@ -49,11 +50,11 @@ namespace CefFlashBrowser.Services.Downloads
                 }
                 catch (DownloadFiles.AttachmentRollbackException error)
                 {
-                    error.PreviousOwner = ReplaceOwner(Path.GetFullPath(error.Destination), null);
+                    error.PreviousOwner = ReplaceOwner(GetOwnershipPath(Path.GetFullPath(error.Destination)), null);
                     throw;
                 }
 
-                return ReplaceOwner(Path.GetFullPath(record.FilePath), record);
+                return ReplaceOwner(GetOwnershipPath(Path.GetFullPath(record.FilePath)), record);
             }
             finally
             {
@@ -92,7 +93,7 @@ namespace CefFlashBrowser.Services.Downloads
                 string path = NormalizePath(record.FilePath);
 
                 if (record.State != DownloadState.Completed || path == null
-                    || (_owners.TryGetValue(path, out var owner) && owner != record))
+                    || (_owners.TryGetValue(GetOwnershipPath(path), out var owner) && owner != record))
                     return false;
 
                 if (!File.Exists(path))
@@ -115,7 +116,7 @@ namespace CefFlashBrowser.Services.Downloads
             await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                var path = NormalizePath(record.FilePath);
+                var path = GetOwnershipPath(NormalizePath(record.FilePath));
                 if (path != null && _owners.TryGetValue(path, out var owner) && owner == record)
                     _owners.Remove(path);
             }
@@ -138,6 +139,22 @@ namespace CefFlashBrowser.Services.Downloads
             {
                 return null;
             }
+        }
+
+        private static string GetOwnershipPath(string path)
+        {
+            if (path == null)
+                return null;
+
+            // Resolve junctions and short names while keeping the final directory entry distinct from its link target.
+            var finalPath = Win32.TryGetFinalPath(path, followReparsePoint: false);
+            if (finalPath != null)
+                return finalPath;
+
+            // The file may already be gone when ownership is forgotten or an attachment rollback fails.
+            var parent = Path.GetDirectoryName(path);
+            var finalParent = parent == null ? null : Win32.TryGetFinalPath(parent, followReparsePoint: true);
+            return finalParent == null ? path : Path.Combine(finalParent, Path.GetFileName(path));
         }
     }
 }
