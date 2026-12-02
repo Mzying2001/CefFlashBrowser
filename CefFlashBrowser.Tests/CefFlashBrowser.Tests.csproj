@@ -41,6 +41,7 @@
     <Compile Include="..\CefFlashBrowser\Services\Downloads\IDownloadTransfer.cs" Link="LinkedSources\Downloads\IDownloadTransfer.cs" />
     <Compile Include="..\CefFlashBrowser\Services\Downloads\HttpDownloadTransfer.cs" Link="LinkedSources\Downloads\HttpDownloadTransfer.cs" />
     <Compile Include="..\CefFlashBrowser\Services\Downloads\DownloadFiles.cs" Link="LinkedSources\Downloads\DownloadFiles.cs" />
+    <Compile Include="..\CefFlashBrowser\Services\Downloads\DownloadAttachmentService.cs" Link="LinkedSources\Downloads\DownloadAttachmentService.cs" />
     <Compile Include="..\CefFlashBrowser\Services\Downloads\DownloadFileOwnership.cs" Link="LinkedSources\Downloads\DownloadFileOwnership.cs" />
     <Compile Include="..\CefFlashBrowser\Utils\PasswordProtector.cs" Link="LinkedSources\PasswordProtector.cs" />
     <Compile Include="..\CefFlashBrowser\Services\DatabaseService.cs" Link="LinkedSources\DatabaseService.cs" />

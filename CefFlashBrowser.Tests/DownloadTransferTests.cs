@@ -176,6 +176,44 @@ namespace CefFlashBrowser.Tests
             Assert.AreEqual("saved body", File.ReadAllText(record.FilePath));
         }
 
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void RejectedAttachmentRestoresOverwrittenFile(bool removeAttachment)
+        {
+            var record = CreateRecord();
+            var partial = Path.Combine(_directory, "file.part");
+            File.WriteAllText(record.FilePath, "original");
+            File.WriteAllText(partial, "downloaded");
+
+            Assert.ThrowsException<IOException>(() => DownloadFiles.Commit(partial, record.FilePath, true, path =>
+            {
+                Assert.AreEqual(record.FilePath, path);
+                Assert.AreEqual("downloaded", File.ReadAllText(path));
+
+                if (!removeAttachment)
+                    throw new IOException("Rejected by attachment policy");
+
+                File.Delete(path);
+            }));
+
+            Assert.AreEqual("original", File.ReadAllText(record.FilePath));
+            CollectionAssert.AreEqual(new[] { record.FilePath }, Directory.GetFiles(_directory));
+        }
+
+        [TestMethod]
+        public void RejectedNewAttachmentDoesNotLeaveAFile()
+        {
+            var record = CreateRecord();
+            var partial = Path.Combine(_directory, "file.part");
+            File.WriteAllText(partial, "downloaded");
+
+            Assert.ThrowsException<IOException>(() => DownloadFiles.Commit(partial, record.FilePath, false,
+                _ => throw new IOException("Rejected by attachment policy")));
+
+            Assert.AreEqual(0, Directory.GetFiles(_directory).Length);
+        }
+
         [TestMethod]
         public async Task PauseResumeUsesActualPartialBytesAndSingleCompletion()
         {
