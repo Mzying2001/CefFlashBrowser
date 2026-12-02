@@ -143,6 +143,40 @@ namespace CefFlashBrowser.Tests
         }
 
         [TestMethod]
+        public async Task NetworkScriptDownloadWithoutOriginalRequestDoesNotSend()
+        {
+            var record = CreateRecord();
+            record.Source = "script";
+            record.State = DownloadState.Interrupted;
+            var http = new FakeHttp();
+
+            await new HttpDownloadTransfer(record, http, null).StartAsync();
+
+            Assert.AreEqual(DownloadState.Failed, record.State);
+            Assert.AreEqual("downloads_sourceUnavailable", record.Error);
+            Assert.AreEqual(0, http.Ranges.Count);
+            Assert.IsFalse(File.Exists(record.FilePath));
+        }
+
+        [TestMethod]
+        public async Task ScriptDownloadWithStagedLocalBodyRestoresWithoutNetwork()
+        {
+            var record = CreateRecord();
+            record.Source = "script";
+            record.IsLocalBody = true;
+            record.State = DownloadState.Interrupted;
+            record.BodyPath = Path.Combine(_directory, "staged.source");
+            File.WriteAllText(record.BodyPath, "saved body");
+            var http = new FakeHttp();
+
+            await new HttpDownloadTransfer(record, http, null).StartAsync();
+
+            Assert.AreEqual(DownloadState.Completed, record.State);
+            Assert.AreEqual(0, http.Ranges.Count);
+            Assert.AreEqual("saved body", File.ReadAllText(record.FilePath));
+        }
+
+        [TestMethod]
         public async Task PauseResumeUsesActualPartialBytesAndSingleCompletion()
         {
             var record = CreateRecord();
