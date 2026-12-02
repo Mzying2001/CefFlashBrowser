@@ -841,6 +841,31 @@ namespace CefFlashBrowser.Tests
         }
 
         [TestMethod]
+        public void SolFileWrapper_SavesAndReadsUnicodePaths()
+        {
+            var path = GetTempSolPath("game-\U0001F3AE.sol");
+            var destination = GetTempSolPath("copy-\U0001F680.sol");
+
+            using (var file = SolFileWrapper.CreateEmpty(path))
+            {
+                Assert.AreEqual(path, file.Path);
+                file.Data["key"] = new SolValueWrapper().SetValue("save");
+                file.Save();
+
+                file.Path = destination;
+                Assert.AreEqual(destination, file.Path);
+                file.Save();
+            }
+
+            using (var file = SolFileWrapper.ReadFile(destination))
+            {
+                Assert.AreEqual(destination, file.Path);
+                Assert.AreEqual("game-\U0001F3AE", file.SolName);
+                Assert.AreEqual("save", (string)file.Data["key"].GetValue());
+            }
+        }
+
+        [TestMethod]
         public void SolFileWrapper_SetSolName()
         {
             var path = GetTempSolPath();
