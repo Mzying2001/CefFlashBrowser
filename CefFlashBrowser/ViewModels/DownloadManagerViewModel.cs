@@ -2,8 +2,8 @@ using CefFlashBrowser.Models.Downloads;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Services.Downloads;
 using CefFlashBrowser.Utils;
-using SimpleMvvm;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -92,14 +92,15 @@ namespace CefFlashBrowser.ViewModels
                 CanExecuteFunc = _ => _selected?.IsActive == true || _selected?.Record.State == DownloadState.Interrupted
             };
 
-            OpenCommand = new DelegateCommand(Open)
+            OpenCommand = new DelegateCommand(() => RunAsync(OpenAsync))
             {
                 CanExecuteFunc = _ => _selected?.CanOpen == true
             };
 
-            FolderCommand = new DelegateCommand(OpenFolder)
+            FolderCommand = new DelegateCommand(() => RunAsync(OpenFolderAsync))
             {
-                CanExecuteFunc = _ => !string.IsNullOrEmpty(_selected?.FilePath)
+                CanExecuteFunc = _ => _selected?.Record.State != DownloadState.Replaced
+                    && !string.IsNullOrEmpty(_selected?.FilePath)
             };
 
             RemoveCommand = new DelegateCommand(() => RunAsync(() => service.RemoveAsync(_selected)))
@@ -142,43 +143,24 @@ namespace CefFlashBrowser.ViewModels
             _service.Refresh();
         }
 
-        private void Open()
+        private async Task OpenAsync()
         {
-            _service.Refresh();
-
-            if (_selected?.CanOpen != true)
-                return;
-
-            try
+            if (_selected?.CanOpen == true)
             {
-                Process.Start(new ProcessStartInfo(_selected.FilePath) { UseShellExecute = true })?.Dispose();
-            }
-            catch (Exception error)
-            {
-                _service.Refresh();
-                WindowManager.ShowError(error.Message);
+                await _service.UseFileAsync(_selected.Record, path =>
+                    Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose());
             }
         }
 
-        private void OpenFolder()
+        private async Task OpenFolderAsync()
         {
-            try
-            {
-                var filePath = _selected.FilePath;
+            var record = _selected?.Record;
 
-                if (File.Exists(filePath))
-                {
-                    ExplorerHelper.SelectFile(filePath);
-                }
-                else
-                {
-                    ExplorerHelper.OpenDirectory(Path.GetDirectoryName(filePath));
-                }
-            }
-            catch (Exception error)
-            {
-                WindowManager.ShowError(error.Message);
-            }
+            if (string.IsNullOrEmpty(record?.FilePath) || record.State == DownloadState.Replaced)
+                return;
+
+            if (!await _service.UseFileAsync(record, ExplorerHelper.SelectFile) && record.State != DownloadState.Replaced)
+                ExplorerHelper.OpenDirectory(Path.GetDirectoryName(record.FilePath));
         }
 
         private bool MatchesFilter(DownloadItemViewModel item) => _filterTerm.Length == 0

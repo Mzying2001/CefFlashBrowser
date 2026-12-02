@@ -9,7 +9,7 @@ namespace CefFlashBrowser.Utils
     {
         public static string DefaultDirectory()
         {
-            var id = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+            var id = Win32.DownloadsFolderId;
             IntPtr path = IntPtr.Zero;
 
             try

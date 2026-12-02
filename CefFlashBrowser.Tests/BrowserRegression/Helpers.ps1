@@ -249,7 +249,7 @@ function Get-RegressionText($Context, $Browser) {
     return $textTask.GetAwaiter().GetResult()
 }
 
-function Open-RegressionDevTools($Context, $View) {
+function Open-RegressionDevTools($Context, $View, [scriptblock]$Toggle = { $View.ViewModel.ToggleDevTools() }) {
     $toolsState = @{ Browser = $null }
     $created = [CefFlashBrowser.Views.BrowserAfterCreatedEventHandler]({
         param($sender, $eventArgs)
@@ -259,7 +259,7 @@ function Open-RegressionDevTools($Context, $View) {
     }.GetNewClosure())
     $View.add_BrowserAfterCreated($created)
     try {
-        $View.ViewModel.ToggleDevTools()
+        & $Toggle
         Wait-Regression $Context { $null -ne $toolsState.Browser } 'DevTools browser created'
         Wait-Regression $Context {
             $evaluation = $toolsState.Browser.MainFrame.EvaluateScriptAsync(

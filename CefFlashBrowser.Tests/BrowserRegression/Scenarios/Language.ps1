@@ -11,7 +11,7 @@
     $service.add_PropertyChanged($onPropertyChanged)
     $onLanguageChanged = [Delegate]::CreateDelegate([Action[object]], $messages, 'Add')
     $token = [CefFlashBrowser.Data.MessageTokens]::LANGUAGE_CHANGED
-    [void][SimpleMvvm.Messaging.Messenger]::Global.Register($token, $onLanguageChanged)
+    [void][Mzying2001.SimpleMvvm.Messaging.Messenger]::Global.Register($token, $onLanguageChanged)
     try {
         $languages = $service.GetSupportedLanguage()
         Assert-Regression ($languages -contains 'zh-CN' -and $languages -contains 'en-US') 'language construction loads supported translations without an init call'
@@ -59,7 +59,7 @@
             $log.Contains("Language 'regression-unsupported' is not supported. Falling back to current language.")) 'language errors are written through the injected logger'
     } finally {
         $service.remove_PropertyChanged($onPropertyChanged)
-        [void][SimpleMvvm.Messaging.Messenger]::Global.Unregister($token, $onLanguageChanged)
+        [void][Mzying2001.SimpleMvvm.Messaging.Messenger]::Global.Unregister($token, $onLanguageChanged)
         $service.SetCurrentLanguage($savedLanguage)
     }
 }

@@ -191,9 +191,13 @@
                                   IsChecked="{Binding EnableCoreJsPolyfills}"/>
                     </c:SettingItem>
 
-                    <!--disable GPU acceleration-->
-                    <c:SettingItem Description="{DynamicResource settings_disableGpuAcceleration}">
-                        <CheckBox IsChecked="{Binding DisableGpuAcceleration}"/>
+                    <c:SettingItem Description="{DynamicResource settings_browserGraphicsMode}">
+                        <ComboBox x:Name="browserGraphicsMode"
+                                  AutomationProperties.Name="BrowserGraphicsMode"
+                                  ItemsSource="{Binding BrowserGraphicsModes}"
+                                  SelectedValue="{Binding CurrentBrowserGraphicsMode}"
+                                  DisplayMemberPath="Name"
+                                  SelectedValuePath="Value"/>
                     </c:SettingItem>
 
                     <!--proxy-->

@@ -1,6 +1,6 @@
 using CefFlashBrowser.Models;
 using CefFlashBrowser.Utils;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.IO;
 using System.Text;

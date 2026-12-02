@@ -102,7 +102,7 @@ function Test-ListReorderBehavior($Context) {
 
     $state = @{ Accept = $false; Requests = New-Object 'Collections.Generic.List[object]' }
     $execute = [Action[object]]({ param($request) $state.Requests.Add($request) }.GetNewClosure())
-    $command = [SimpleMvvm.Command.DelegateCommand[object]]::new($execute)
+    $command = [Mzying2001.SimpleMvvm.Command.DelegateCommand[object]]::new($execute)
     $command.CanExecuteFunc = [Func[object, bool]]({ param($request) return $state.Accept }.GetNewClosure())
     $behavior = New-Object CefFlashBrowser.Views.Behaviors.ListReorderBehavior
     $peerBehavior = New-Object CefFlashBrowser.Views.Behaviors.ListReorderBehavior

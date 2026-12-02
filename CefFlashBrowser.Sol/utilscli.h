@@ -7,9 +7,11 @@
 
 namespace utils
 {
-    System::String^ ToSystemString(const std::string& str, bool utf8 = true);
+    System::String^ ToSystemString(const std::string& str);
 
-    std::string ToStdString(System::String^ str, bool utf8 = true);
+    std::string ToStdString(System::String^ str);
+
+    std::wstring ToStdWideString(System::String^ str);
 
     array<System::Byte>^ ToByteArray(const std::vector<uint8_t>& vec);
 

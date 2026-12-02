@@ -157,7 +157,142 @@ namespace CefFlashBrowser.Tests
 
         #endregion
 
+        [TestMethod]
+        public void ImportFile_RejectsInvalidDataBeforeConfirming()
+        {
+            var path = GetTempSolPath();
+            var source = GetTempSolPath("invalid.sol");
+            using (var file = SolFileWrapper.CreateEmpty(path))
+                file.Save();
+
+            var original = File.ReadAllBytes(path);
+            File.WriteAllBytes(source, new byte[] { 0, 1 });
+
+            Assert.ThrowsException<Exception>(() => SolHelper.TryImportFile(source, path, () =>
+            {
+                Assert.Fail("An invalid import must not be offered for confirmation.");
+                return true;
+            }));
+
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+            Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(path), "*.tmp").Length);
+        }
+
+        [TestMethod]
+        public void ImportFile_CancelledReadOnlyBackupRemovesTemporaryFile()
+        {
+            var path = GetTempSolPath();
+            var source = GetTempSolPath("read-only.sol");
+            using (var file = SolFileWrapper.CreateEmpty(source))
+                file.Save();
+
+            File.SetAttributes(source, FileAttributes.ReadOnly);
+            try
+            {
+                Assert.IsFalse(SolHelper.TryImportFile(source, path, () => false));
+                Assert.IsTrue((File.GetAttributes(source) & FileAttributes.ReadOnly) != 0);
+                Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(path), "*.tmp").Length);
+            }
+            finally
+            {
+                File.SetAttributes(source, FileAttributes.Normal);
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ImportFile_UsesTheValidatedSnapshotWhenConfirmed(bool confirm)
+        {
+            var path = GetTempSolPath();
+            var source = GetTempSolPath("import.sol");
+            using (var file = SolFileWrapper.CreateEmpty(path))
+                file.Save();
+            using (var file = SolFileWrapper.CreateEmpty(source))
+                file.Save();
+
+            var original = File.ReadAllBytes(path);
+            var imported = File.ReadAllBytes(source);
+
+            Assert.AreEqual(confirm, SolHelper.TryImportFile(source, path, () =>
+            {
+                File.WriteAllText(source, "changed");
+                return confirm;
+            }));
+
+            CollectionAssert.AreEqual(confirm ? imported : original, File.ReadAllBytes(path));
+            Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(path), "*.tmp").Length);
+        }
+
         #region Write & round-trip tests
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SaveAmf3_RejectsEmptyDynamicNamesWithoutOverwritingFile(bool array)
+        {
+            var path = GetTempSolPath();
+            using (var file = SolFileWrapper.CreateEmpty(path))
+            {
+                file.Save();
+                var original = File.ReadAllBytes(path);
+                var value = new SolValueWrapper().SetValue(42);
+
+                if (array)
+                {
+                    var container = new SolArrayWrapper();
+                    container.Assoc.Add(string.Empty, value);
+                    file.Data["container"] = new SolValueWrapper().SetValue(container);
+                }
+                else
+                {
+                    var container = new SolObjectWrapper();
+                    container.Props.Add(string.Empty, value);
+                    file.Data["container"] = new SolValueWrapper().SetValue(container);
+                }
+
+                var error = Assert.ThrowsException<Exception>(() => file.Save());
+                StringAssert.Contains(error.Message, "cannot be empty");
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+            }
+        }
+
+        [TestMethod]
+        public void SaveAmf0_RejectsNestedMixedArrayWithoutOverwritingFile()
+        {
+            var source = GetTempSolPath("mixed.sol");
+            var destination = GetTempSolPath("existing.sol");
+            using (var existing = SolFileWrapper.CreateEmpty(destination))
+                existing.Save();
+
+            var original = File.ReadAllBytes(destination);
+            using (var file = SolFileWrapper.CreateEmpty(source))
+            {
+                var mixed = new SolArrayWrapper();
+                mixed.Assoc["key"] = new SolValueWrapper().SetValue(1);
+                mixed.Dense.Add(new SolValueWrapper().SetValue(2));
+
+                var outer = new SolArrayWrapper();
+                outer.Dense.Add(new SolValueWrapper().SetValue(mixed));
+                file.Data["outer"] = new SolValueWrapper().SetValue(outer);
+                file.Save();
+
+                file.Path = destination;
+                file.Version = SolVersion.AMF0;
+                var error = Assert.ThrowsException<Exception>(() => file.Save());
+
+                StringAssert.Contains(error.Message, "Save as AMF3");
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(destination));
+            }
+
+            using (var read = SolFileWrapper.ReadFile(source))
+            {
+                var outer = (SolArrayWrapper)read.Data["outer"].GetValue();
+                var mixed = (SolArrayWrapper)outer.Dense[0].GetValue();
+                Assert.AreEqual(1, (int)mixed.Assoc["key"].GetValue());
+                Assert.AreEqual(2, (int)mixed.Dense[0].GetValue());
+            }
+        }
 
         [TestMethod]
         public void RoundTrip_IntValue()
@@ -770,6 +905,31 @@ namespace CefFlashBrowser.Tests
             var path = GetTempSolPath();
             var file = SolFileWrapper.CreateEmpty(path);
             Assert.AreEqual(path, file.Path);
+        }
+
+        [TestMethod]
+        public void SolFileWrapper_SavesAndReadsUnicodePaths()
+        {
+            var path = GetTempSolPath("game-\U0001F3AE.sol");
+            var destination = GetTempSolPath("copy-\U0001F680.sol");
+
+            using (var file = SolFileWrapper.CreateEmpty(path))
+            {
+                Assert.AreEqual(path, file.Path);
+                file.Data["key"] = new SolValueWrapper().SetValue("save");
+                file.Save();
+
+                file.Path = destination;
+                Assert.AreEqual(destination, file.Path);
+                file.Save();
+            }
+
+            using (var file = SolFileWrapper.ReadFile(destination))
+            {
+                Assert.AreEqual(destination, file.Path);
+                Assert.AreEqual("game-\U0001F3AE", file.SolName);
+                Assert.AreEqual("save", (string)file.Data["key"].GetValue());
+            }
         }
 
         [TestMethod]

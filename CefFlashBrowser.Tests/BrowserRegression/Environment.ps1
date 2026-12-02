@@ -209,17 +209,17 @@ function Initialize-RegressionEnvironment($Context, [string]$DatabasePath) {
     $Context.Application.Resources.Add('Locator', $locator.PSObject.BaseObject)
     $Context.Application.Resources.Add('AppInfo', (New-Object CefFlashBrowser.Infrastructure.Wpf.AppInfo))
     $Context.Logger = New-Object CefFlashBrowser.Log.FileLogger((Join-Path $Context.TemporaryPath 'app.log'))
-    $registerInstance = [SimpleMvvm.Ioc.SimpleIoc].GetMethods() | Where-Object {
+    $registerInstance = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc].GetMethods() | Where-Object {
         $_.Name -eq 'Register' -and $_.IsGenericMethodDefinition -and
         $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.IsGenericParameter
     }
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Log.ILogger]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.Logger.PSObject.BaseObject))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.Logger.PSObject.BaseObject))
 
     $Context.FavoritesService = New-Object CefFlashBrowser.Services.FavoritesService(
         [CefFlashBrowser.Data.GlobalData]::FavoritesPath, $Context.Logger)
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Services.FavoritesService]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.FavoritesService.PSObject.BaseObject))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.FavoritesService.PSObject.BaseObject))
 
     [Threading.SynchronizationContext]::SetSynchronizationContext(
         (New-Object System.Windows.Threading.DispatcherSynchronizationContext($Context.Application.Dispatcher)))
@@ -227,18 +227,18 @@ function Initialize-RegressionEnvironment($Context, [string]$DatabasePath) {
     $Context.DatabaseService = New-Object CefFlashBrowser.Services.DatabaseService($Context.Database)
     $Context.FaviconService = New-Object CefFlashBrowser.Services.FaviconService($Context.DatabaseService, $Context.Logger)
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Database.IDatabase]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.Database.PSObject.BaseObject))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.Database.PSObject.BaseObject))
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Services.DatabaseService]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.DatabaseService.PSObject.BaseObject))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.DatabaseService.PSObject.BaseObject))
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Services.FaviconService]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.FaviconService.PSObject.BaseObject))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.FaviconService.PSObject.BaseObject))
     $scriptStorage = New-Object CefFlashBrowser.Services.UserScripts.Persistence.UserScriptStorage($Context.DatabaseService)
     $scriptContent = New-Object CefFlashBrowser.Services.UserScripts.UserScriptContentService($null, $null, 10485760, $null)
     $scriptPrompt = New-Object CefFlashBrowser.Browser.UserScripts.UserScriptPermissionPrompt
     $Context.UserScriptService = New-Object CefFlashBrowser.Services.UserScripts.UserScriptService(
         $scriptStorage, (Join-Path $Context.TemporaryPath 'MonkeySharp'), (Join-Path $Context.TemporaryPath 'Caches\UserScripts'), $scriptContent, $scriptPrompt, $null)
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Services.UserScripts.UserScriptService]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.UserScriptService.PSObject.BaseObject))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.UserScriptService.PSObject.BaseObject))
     $faviconInitialization = $Context.FaviconService.InitializeAsync()
     Wait-Regression $Context { $faviconInitialization.IsCompleted } 'isolated favicon database initialization'
     [void]$faviconInitialization.GetAwaiter().GetResult()
@@ -301,17 +301,17 @@ function Initialize-RegressionEnvironment($Context, [string]$DatabasePath) {
     [CefFlashBrowser.Data.GlobalData]::Settings.Language = 'en-US'
     $Context.LanguageService = New-Object CefFlashBrowser.Services.LanguageService($Context.Logger)
     [void]$registerInstance.MakeGenericMethod([CefFlashBrowser.Services.LanguageService]).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.LanguageService.PSObject.BaseObject))
-    $languageService = [SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance([CefFlashBrowser.Services.LanguageService], @())
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($Context.LanguageService.PSObject.BaseObject))
+    $languageService = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance([CefFlashBrowser.Services.LanguageService], @())
     Assert-Regression ([object]::ReferenceEquals($Context.LanguageService, $languageService) -and
-        [object]::ReferenceEquals($languageService, [SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance(
+        [object]::ReferenceEquals($languageService, [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance(
             [CefFlashBrowser.Services.LanguageService], @()))) 'language lookups share the registered service instance'
     Assert-Regression ($languageService.CurrentLanguage -eq 'en-US' -and
         $languageService.GetLocale('en-US') -eq 'en-US' -and
         $Context.Application.FindResource('language_name') -eq 'English') 'language construction applies the saved language before CEF starts'
     $languageService.SetCurrentLanguage($savedLanguage)
 
-    $registerFactory = [SimpleMvvm.Ioc.SimpleIoc].GetMethods() | Where-Object {
+    $registerFactory = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc].GetMethods() | Where-Object {
         $parameters = $_.GetParameters()
         $_.Name -eq 'Register' -and $_.IsGenericMethodDefinition -and $parameters.Count -eq 2 -and
         $parameters[0].ParameterType.IsGenericType -and
@@ -324,7 +324,7 @@ function Initialize-RegressionEnvironment($Context, [string]$DatabasePath) {
         return $Context.DownloadManagerService
     }.GetNewClosure())
     [void]$registerFactory.MakeGenericMethod($downloadManagerType).Invoke(
-        [SimpleMvvm.Ioc.SimpleIoc]::Global, @($downloadManagerFactory, [SimpleMvvm.Ioc.Lifetime]::Singleton))
+        [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global, @($downloadManagerFactory, [Mzying2001.SimpleMvvm.Ioc.Lifetime]::Singleton))
 
     $auxiliaryFile = Join-Path $Context.TemporaryPath 'auxiliary.html'
     $auxiliarySecondFile = Join-Path $Context.TemporaryPath 'auxiliary-second.html'

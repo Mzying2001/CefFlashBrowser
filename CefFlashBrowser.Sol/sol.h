@@ -152,7 +152,7 @@ namespace sol
 
     struct SolFile
     {
-        std::string path;
+        std::wstring path;
         std::string errmsg;
         std::string solname;
         SolVersion version;

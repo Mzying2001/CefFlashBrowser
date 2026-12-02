@@ -103,6 +103,10 @@
     <sys:String x:Key="settings_enableIntegratedDevTools">將開發者工具嵌入至瀏覽器視窗</sys:String>
     <sys:String x:Key="settings_disableFullscreen">阻止網頁進入全螢幕模式</sys:String>
     <sys:String x:Key="settings_enableCoreJsPolyfills">增強網頁相容性（core-js）</sys:String>
+    <sys:String x:Key="settings_browserGraphicsMode">瀏覽器圖形算繪模式</sys:String>
+    <sys:String x:Key="browserGraphicsMode_auto">自動</sys:String>
+    <sys:String x:Key="browserGraphicsMode_direct3D11">Direct3D 11</sys:String>
+    <sys:String x:Key="browserGraphicsMode_openGL">OpenGL</sys:String>
     <sys:String x:Key="settings_disableGpuAcceleration">停用 GPU 加速</sys:String>
     <sys:String x:Key="settings_disableBrowserContextMenu">停用右鍵選單</sys:String>
 
@@ -366,6 +370,7 @@
     <sys:String x:Key="downloads_Downloading">下載中</sys:String>
     <sys:String x:Key="downloads_Paused">已暫停</sys:String>
     <sys:String x:Key="downloads_Completed">已完成</sys:String>
+    <sys:String x:Key="downloads_Replaced">已被較新的下載替換</sys:String>
     <sys:String x:Key="downloads_Cancelled">已取消</sys:String>
     <sys:String x:Key="downloads_Failed">失敗</sys:String>
     <sys:String x:Key="downloads_TimedOut">已逾時</sys:String>
@@ -384,7 +389,7 @@
 
     <!--提示訊息-->
     <sys:String x:Key="message_emptyUrl">請輸入網址。</sys:String>
-    <sys:String x:Key="message_deleteCache">確定要清除所有快取嗎？瀏覽器將會重新啟動。</sys:String>
+    <sys:String x:Key="message_deleteCache">確定要清除快取並重新啟動瀏覽器嗎？Flash 遊戲存檔將會保留。</sys:String>
     <sys:String x:Key="message_restart">是否要重新啟動程式？</sys:String>
     <sys:String x:Key="message_removeItem">確定要移除「{0}」嗎？</sys:String>
     <sys:String x:Key="message_askWhetherToLeave">確定要離開此頁面嗎？</sys:String>

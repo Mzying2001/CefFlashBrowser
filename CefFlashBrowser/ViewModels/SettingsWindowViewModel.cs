@@ -2,10 +2,10 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.Models;
 using CefFlashBrowser.Services;
 using CefFlashBrowser.Utils;
-using SimpleMvvm;
-using SimpleMvvm.Command;
-using SimpleMvvm.Ioc;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Collections.Generic;
 
@@ -316,14 +316,22 @@ namespace CefFlashBrowser.ViewModels
             }
         }
 
-        public bool DisableGpuAcceleration
+        public List<ItemViewModel<BrowserGraphicsMode>> BrowserGraphicsModes { get; } = new List<ItemViewModel<BrowserGraphicsMode>>
         {
-            get => GlobalData.Settings.DisableGpuAcceleration;
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.Auto, "browserGraphicsMode_auto"),
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.Direct3D11, "browserGraphicsMode_direct3D11"),
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.OpenGL, "browserGraphicsMode_openGL"),
+            new ItemViewModel<BrowserGraphicsMode>(BrowserGraphicsMode.Disabled, "settings_disableGpuAcceleration")
+        };
+
+        public BrowserGraphicsMode CurrentBrowserGraphicsMode
+        {
+            get => GlobalData.Settings.BrowserGraphicsMode;
             set
             {
-                if (GlobalData.Settings.DisableGpuAcceleration != value)
+                if (GlobalData.Settings.BrowserGraphicsMode != value)
                 {
-                    GlobalData.Settings.DisableGpuAcceleration = value;
+                    GlobalData.Settings.BrowserGraphicsMode = value;
                     RaisePropertyChanged();
                 }
             }
@@ -402,8 +410,11 @@ namespace CefFlashBrowser.ViewModels
                         Messenger.Global.Send(MessageTokens.CLOSE_ALL_BROWSERS, null);
                         Messenger.Global.Send(MessageTokens.CLOSE_MAINWINDOW, null);
                         Program.StopUserScriptsForExit();
-                        CefSharp.Cef.Shutdown();
-                        DirectoryHelper.MoveDirectoryToPendingDelete(GlobalData.CachesPath, recreateEmpty: true);
+
+                        if (CefSharp.Cef.IsInitialized)
+                            CefSharp.Cef.Shutdown();
+
+                        DirectoryHelper.MoveDirectoryContentsToPendingDelete(GlobalData.CachesPath, GlobalData.SharedObjectsPath);
                         break;
                     }
                     catch (Exception e)

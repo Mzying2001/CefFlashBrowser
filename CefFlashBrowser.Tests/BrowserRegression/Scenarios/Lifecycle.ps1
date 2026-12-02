@@ -120,7 +120,7 @@ function Test-CloseAllBrowsers($Context) {
     $pendingWindow.UpdateLayout()
     $browsers = @($readyWindow.ViewModel.Browsers) + @($pendingWindow.ViewModel.Browsers) |
         ForEach-Object { $_.Browser }
-    [SimpleMvvm.Messaging.Messenger]::Global.Send([CefFlashBrowser.Data.MessageTokens]::CLOSE_ALL_BROWSERS, $null)
+    [Mzying2001.SimpleMvvm.Messaging.Messenger]::Global.Send([CefFlashBrowser.Data.MessageTokens]::CLOSE_ALL_BROWSERS, $null)
     Assert-Regression (!$readyWindow.IsVisible -and !$pendingWindow.IsVisible) 'close-all message completes before CEF shutdown'
     Assert-Regression (@($browsers | Where-Object { $null -ne $_ -and !$_.IsDisposed }).Count -eq 0) 'close-all message releases every ready and initializing tab before returning'
     foreach ($auxWindow in @($readyAuxiliaryWindows) + @($pendingAuxiliaryWindows)) {

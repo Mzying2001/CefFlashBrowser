@@ -189,6 +189,7 @@ namespace CefFlashBrowser.Browser.UserScripts
                     switch (state)
                     {
                         case DownloadState.Completed:
+                        case DownloadState.Replaced:
                             Result = new DownloadResult(DownloadId, new Uri(record.Url), record.FileName, record.Received);
                             Notify(() => Completed?.Invoke(this, EventArgs.Empty));
                             _completion.TrySetResult(null);

@@ -1,7 +1,7 @@
 using CefFlashBrowser.WinformCefSharp4WPF.Internals;
 using CefSharp;
 using CefSharp.Internals;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Command;
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -623,8 +623,8 @@ namespace CefFlashBrowser.WinformCefSharp4WPF
         {
             switch (msg)
             {
-                case 0x0007: // WM_SETFOCUS
-                case 0x0021: // WM_MOUSEACTIVATE
+                case Win32.WM_SETFOCUS:
+                case Win32.WM_MOUSEACTIVATE:
                     {
                         if (browser.IsBrowserInitialized)
                         {

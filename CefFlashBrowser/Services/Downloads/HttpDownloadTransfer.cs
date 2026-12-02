@@ -31,6 +31,8 @@ namespace CefFlashBrowser.Services.Downloads
         private readonly Stopwatch _speedClock = new Stopwatch();
         private TimeSpan _remaining;
 
+        internal Func<DownloadRecord, CancellationToken, Task> CommitFileAsync { private get; set; }
+
         public DownloadRecord Record { get; }
         public bool CanPause => Record.State == DownloadState.Downloading || Record.State == DownloadState.Waiting;
         public bool CanResume => Record.State == DownloadState.Paused || Record.State == DownloadState.Interrupted;
@@ -51,7 +53,7 @@ namespace CefFlashBrowser.Services.Downloads
         {
             lock (Record.SyncRoot)
             {
-                if (!_run.IsCompleted || Record.State == DownloadState.Completed || Record.State == DownloadState.Cancelled)
+                if (!_run.IsCompleted || Record.HasCompleted || Record.State == DownloadState.Cancelled)
                     return _run;
 
                 _pause = false;
@@ -75,7 +77,7 @@ namespace CefFlashBrowser.Services.Downloads
 
             lock (Record.SyncRoot)
             {
-                if (Record.State == DownloadState.Completed)
+                if (Record.HasCompleted)
                     return;
 
                 _cancel |= cancel;
@@ -99,6 +101,9 @@ namespace CefFlashBrowser.Services.Downloads
             {
                 lock (Record.SyncRoot)
                 {
+                    if (Record.HasCompleted)
+                        return;
+
                     Record.State = DownloadState.Cancelled;
                     Record.Speed = 0;
                     CleanupCancelledFiles();
@@ -117,6 +122,9 @@ namespace CefFlashBrowser.Services.Downloads
                 try
                 {
                     _requestToken = linked.Token;
+
+                    if (Record.RequiresScriptRequest && _request == null)
+                        throw new IOException("downloads_sourceUnavailable");
 
                     if (string.IsNullOrEmpty(Record.FilePath)
                         && !await _selectDestination(Record, linked.Token).ConfigureAwait(false))
@@ -174,16 +182,10 @@ namespace CefFlashBrowser.Services.Downloads
 
                     _output = null;
 
-                    lock (Record.SyncRoot)
-                    {
-                        linked.Token.ThrowIfCancellationRequested();
-                        Record.FilePath = DownloadFiles.Commit(Record.PartialPath, Record.FilePath, Record.Overwrite);
-                        Record.FileName = Path.GetFileName(Record.FilePath);
-                        Record.PartialPath = null;
-                        Record.State = DownloadState.Completed;
-                        Record.Finished = DateTime.UtcNow;
-                        Record.FileMissing = false;
-                    }
+                    if (CommitFileAsync == null)
+                        DownloadFiles.CommitRecord(Record, linked.Token);
+                    else
+                        await CommitFileAsync(Record, linked.Token).ConfigureAwait(false);
 
                     try
                     {
@@ -325,7 +327,7 @@ namespace CefFlashBrowser.Services.Downloads
             }
 
             var request = new UserScriptHttpRequest("GET", new Uri(Record.Url), headers, null, null, null,
-                _request?.RedirectAllowed ?? ((target, cancellation) => Task.FromResult(true)),
+                _request?.RedirectAllowed ?? ((target, cancellation) => Task.FromResult(!Record.RequiresScriptRequest)),
                 new UserScriptHttpRequestOptions { Anonymous = Record.Anonymous }, _request?.OriginFrame);
             var operation = _http.SendAsync(request, this, token);
 

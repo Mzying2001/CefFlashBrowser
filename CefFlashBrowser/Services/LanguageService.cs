@@ -1,7 +1,7 @@
 using CefFlashBrowser.Data;
 using CefFlashBrowser.Infrastructure.Wpf;
 using CefFlashBrowser.Log;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Collections;
 using System.Collections.Generic;

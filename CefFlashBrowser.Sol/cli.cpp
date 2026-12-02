@@ -213,7 +213,7 @@ void CefFlashBrowser::Sol::SolFileWrapper::UpdateUnmanagedData()
 CefFlashBrowser::Sol::SolFileWrapper::SolFileWrapper(String^ path)
     : _pfile(new SolFile())
 {
-    _pfile->path = utils::ToStdString(path, false);
+    _pfile->path = utils::ToStdWideString(path);
 
     if (!sol::ReadSolFile(*_pfile)) {
         auto errmsg = utils::ToSystemString(_pfile->errmsg);
@@ -252,7 +252,7 @@ CefFlashBrowser::Sol::SolFileWrapper^ CefFlashBrowser::Sol::SolFileWrapper::Read
 CefFlashBrowser::Sol::SolFileWrapper^ CefFlashBrowser::Sol::SolFileWrapper::CreateEmpty(String^ path)
 {
     auto pfile = new SolFile;
-    pfile->path = utils::ToStdString(path, false);
+    pfile->path = utils::ToStdWideString(path);
     pfile->solname = utils::ToStdString(System::IO::Path::GetFileNameWithoutExtension(path));
     pfile->version = sol::SolVersion::AMF3;
     return gcnew SolFileWrapper(pfile);
@@ -260,12 +260,12 @@ CefFlashBrowser::Sol::SolFileWrapper^ CefFlashBrowser::Sol::SolFileWrapper::Crea
 
 System::String^ CefFlashBrowser::Sol::SolFileWrapper::Path::get()
 {
-    return utils::ToSystemString(_pfile->path, false);
+    return gcnew String(_pfile->path.c_str());
 }
 
 void CefFlashBrowser::Sol::SolFileWrapper::Path::set(String^ value)
 {
-    _pfile->path = utils::ToStdString(value, false);
+    _pfile->path = utils::ToStdWideString(value);
 }
 
 System::String^ CefFlashBrowser::Sol::SolFileWrapper::SolName::get()

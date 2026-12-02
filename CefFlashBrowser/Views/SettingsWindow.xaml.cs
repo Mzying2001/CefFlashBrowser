@@ -1,5 +1,5 @@
 using CefFlashBrowser.Data;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Windows;
 

@@ -2,8 +2,8 @@ using CefFlashBrowser.Data;
 using CefFlashBrowser.Models.UserScripts;
 using CefFlashBrowser.Utils;
 using CefSharp;
-using SimpleMvvm;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
 

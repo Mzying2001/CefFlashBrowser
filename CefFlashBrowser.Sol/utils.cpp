@@ -1,11 +1,11 @@
 #include "utils.h"
 #include <fstream>
 
-std::vector<uint8_t> utils::ReadFile(const std::string& path)
+std::vector<uint8_t> utils::ReadFile(const std::wstring& path)
 {
     std::vector<uint8_t> result;
 
-    std::ifstream ifs(path, std::ios::binary | std::ios::ate);
+    std::ifstream ifs(path.c_str(), std::ios::binary | std::ios::ate);
     if (!ifs.is_open()) throw std::runtime_error("Failed to open file");
 
     std::streamsize size = ifs.tellg();
@@ -21,9 +21,9 @@ std::vector<uint8_t> utils::ReadFile(const std::string& path)
     return result;
 }
 
-void utils::WriteFile(const std::string& path, const std::vector<uint8_t>& data)
+void utils::WriteFile(const std::wstring& path, const std::vector<uint8_t>& data)
 {
-    std::ofstream ofs(path, std::ios::binary);
+    std::ofstream ofs(path.c_str(), std::ios::binary);
     if (!ofs.is_open()) throw std::runtime_error("Failed to open file");
 
     if (!ofs.write(reinterpret_cast<const char*>(data.data()), data.size())) {

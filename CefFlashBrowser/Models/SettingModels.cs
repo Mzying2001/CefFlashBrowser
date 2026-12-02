@@ -1,4 +1,6 @@
 using CefFlashBrowser.Utils;
+using System;
+using System.Net;
 using System.Text.Json.Serialization;
 
 namespace CefFlashBrowser.Models
@@ -46,6 +48,17 @@ namespace CefFlashBrowser.Models
     {
         Light,
         Dark,
+    }
+
+    /// <summary>
+    /// Specifies the graphics mode used by the Chromium browser.
+    /// </summary>
+    public enum BrowserGraphicsMode
+    {
+        Auto = 0,
+        Direct3D11 = 1,
+        OpenGL = 2,
+        Disabled = 3,
     }
 
     /// <summary>
@@ -140,6 +153,21 @@ namespace CefFlashBrowser.Models
         {
             get => PasswordProtector.UnprotectOrEmpty(_password);
             set => _password = PasswordProtector.Protect(value);
+        }
+
+        internal WebProxy CreateWebProxy()
+        {
+            var host = IP?.Trim();
+            if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
+                throw new ArgumentException("Invalid proxy host.", nameof(IP));
+
+            if (!int.TryParse(Port, out var port) || port <= 0 || port > 65535)
+                throw new ArgumentException("Invalid proxy port.", nameof(Port));
+
+            return new WebProxy(new UriBuilder(Uri.UriSchemeHttp, host, port).Uri)
+            {
+                Credentials = string.IsNullOrEmpty(UserName) ? null : new NetworkCredential(UserName, PlainPassword)
+            };
         }
     }
 

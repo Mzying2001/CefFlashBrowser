@@ -8,6 +8,7 @@ using Mzying2001.MonkeySharp.Core.Apis;
 using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -41,6 +42,228 @@ namespace CefFlashBrowser.Tests
                 FilePath = Path.Combine(_directory, "file.bin"),
                 FileName = "file.bin"
             };
+        }
+
+        [TestMethod]
+        public async Task OverwriteMakesPreviousRecordUnavailableOnlyAfterCommit()
+        {
+            var files = new DownloadFileOwnership();
+            var original = CreateRecord();
+            var replacement = CreateRecord();
+            original.PartialPath = Path.Combine(_directory, "original.part");
+            replacement.PartialPath = Path.Combine(_directory, "replacement.part");
+            replacement.Overwrite = true;
+            File.WriteAllText(original.PartialPath, "original");
+
+            await files.CommitAsync(original, CancellationToken.None);
+            await Assert.ThrowsExceptionAsync<FileNotFoundException>(() => files.CommitAsync(replacement, CancellationToken.None));
+            Assert.IsTrue(await files.TryUseAsync(original, path => Assert.AreEqual("original", File.ReadAllText(path))));
+
+            File.WriteAllText(replacement.PartialPath, "replacement");
+            Assert.AreSame(original, await files.CommitAsync(replacement, CancellationToken.None));
+            Assert.AreEqual(DownloadState.Replaced, original.State);
+            Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
+            Assert.IsTrue(await files.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+        }
+
+        [TestMethod]
+        public async Task OverwriteThroughJunctionRevokesPreviousRecordBeforeAndAfterRestart()
+        {
+            var target = Directory.CreateDirectory(Path.Combine(_directory, "target"));
+            var junction = Path.Combine(_directory, "junction");
+            using (var command = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /c mklink /J junction target")
+            {
+                WorkingDirectory = _directory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }))
+            {
+                command.WaitForExit();
+                Assert.AreEqual(0, command.ExitCode, command.StandardOutput.ReadToEnd() + command.StandardError.ReadToEnd());
+            }
+
+            try
+            {
+                var files = new DownloadFileOwnership();
+                var original = CreateRecord();
+                var replacement = CreateRecord();
+                original.FilePath = Path.Combine(target.FullName, original.FileName);
+                replacement.FilePath = Path.Combine(junction, replacement.FileName);
+                original.PartialPath = Path.Combine(target.FullName, "original.part");
+                replacement.PartialPath = Path.Combine(junction, "replacement.part");
+                replacement.Overwrite = true;
+                File.WriteAllText(original.PartialPath, "original");
+                File.WriteAllText(replacement.PartialPath, "replacement");
+
+                await files.CommitAsync(original, CancellationToken.None);
+                Assert.AreSame(original, await files.CommitAsync(replacement, CancellationToken.None));
+                Assert.AreEqual(DownloadState.Replaced, original.State);
+                Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
+                Assert.IsTrue(await files.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+
+                original.State = DownloadState.Completed;
+                original.Finished = replacement.Finished.Value.AddMinutes(-1);
+                var restored = new DownloadFileOwnership();
+                CollectionAssert.AreEqual(new[] { original }, restored.Restore(new[] { original, replacement }).ToArray());
+                Assert.IsFalse(await restored.TryUseAsync(original, File.Delete));
+                Assert.IsTrue(await restored.TryUseAsync(replacement, path => Assert.AreEqual("replacement", File.ReadAllText(path))));
+            }
+            finally
+            {
+                Directory.Delete(junction);
+            }
+        }
+
+        [TestMethod]
+        public async Task ReplacementWaitsForAnInProgressFileAction()
+        {
+            var files = new DownloadFileOwnership();
+            var original = CreateRecord();
+            var replacement = CreateRecord();
+            original.PartialPath = Path.Combine(_directory, "original.part");
+            replacement.PartialPath = Path.Combine(_directory, "replacement.part");
+            replacement.Overwrite = true;
+            File.WriteAllText(original.PartialPath, "original");
+            File.WriteAllText(replacement.PartialPath, "replacement");
+            await files.CommitAsync(original, CancellationToken.None);
+
+            var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var fileAction = Task.Run(() => files.TryUseAsync(original, path =>
+            {
+                started.SetResult(true);
+                release.Task.GetAwaiter().GetResult();
+                Assert.AreEqual("original", File.ReadAllText(path));
+            }));
+
+            await started.Task;
+            var commit = files.CommitAsync(replacement, CancellationToken.None);
+            try
+            {
+                Assert.IsFalse(commit.IsCompleted);
+            }
+            finally
+            {
+                release.SetResult(true);
+            }
+
+            Assert.IsTrue(await fileAction);
+            Assert.AreSame(original, await commit);
+            Assert.AreEqual(DownloadState.Replaced, original.State);
+        }
+
+        [TestMethod]
+        public async Task ReplacementDoesNotChangeAnActiveRetryState()
+        {
+            var files = new DownloadFileOwnership();
+            var original = CreateRecord();
+            var replacement = CreateRecord();
+            original.PartialPath = Path.Combine(_directory, "original.part");
+            replacement.PartialPath = Path.Combine(_directory, "replacement.part");
+            replacement.Overwrite = true;
+            File.WriteAllText(original.PartialPath, "original");
+            File.WriteAllText(replacement.PartialPath, "replacement");
+            await files.CommitAsync(original, CancellationToken.None);
+
+            original.State = DownloadState.Downloading;
+
+            Assert.IsNull(await files.CommitAsync(replacement, CancellationToken.None));
+            Assert.AreEqual(DownloadState.Downloading, original.State);
+            Assert.IsFalse(await files.TryUseAsync(original, File.Delete));
+        }
+
+        [TestMethod]
+        public async Task RestoreMakesOnlyLatestCompletedRecordAvailableForAPath()
+        {
+            var older = CreateRecord();
+            var newer = CreateRecord();
+            older.FilePath = Path.Combine(_directory, ".", "FILE.BIN");
+            older.State = newer.State = DownloadState.Completed;
+            older.Finished = DateTime.UtcNow.AddMinutes(-1);
+            newer.Finished = DateTime.UtcNow;
+            File.WriteAllText(newer.FilePath, "latest");
+
+            var files = new DownloadFileOwnership();
+            CollectionAssert.AreEqual(new[] { older }, files.Restore(new[] { newer, older }).ToArray());
+
+            Assert.AreEqual(DownloadState.Replaced, older.State);
+            Assert.IsFalse(await files.TryUseAsync(older, File.Delete));
+            Assert.IsTrue(await files.TryUseAsync(newer, path => Assert.AreEqual("latest", File.ReadAllText(path))));
+        }
+
+        [TestMethod]
+        public async Task NetworkScriptDownloadWithoutOriginalRequestDoesNotSend()
+        {
+            var record = CreateRecord();
+            record.Source = "script";
+            record.State = DownloadState.Interrupted;
+            var http = new FakeHttp();
+
+            await new HttpDownloadTransfer(record, http, null).StartAsync();
+
+            Assert.AreEqual(DownloadState.Failed, record.State);
+            Assert.AreEqual("downloads_sourceUnavailable", record.Error);
+            Assert.AreEqual(0, http.Ranges.Count);
+            Assert.IsFalse(File.Exists(record.FilePath));
+        }
+
+        [TestMethod]
+        public async Task ScriptDownloadWithStagedLocalBodyRestoresWithoutNetwork()
+        {
+            var record = CreateRecord();
+            record.Source = "script";
+            record.IsLocalBody = true;
+            record.State = DownloadState.Interrupted;
+            record.BodyPath = Path.Combine(_directory, "staged.source");
+            File.WriteAllText(record.BodyPath, "saved body");
+            var http = new FakeHttp();
+
+            await new HttpDownloadTransfer(record, http, null).StartAsync();
+
+            Assert.AreEqual(DownloadState.Completed, record.State);
+            Assert.AreEqual(0, http.Ranges.Count);
+            Assert.AreEqual("saved body", File.ReadAllText(record.FilePath));
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void RejectedAttachmentRestoresOverwrittenFile(bool removeAttachment)
+        {
+            var record = CreateRecord();
+            var partial = Path.Combine(_directory, "file.part");
+            File.WriteAllText(record.FilePath, "original");
+            File.WriteAllText(partial, "downloaded");
+
+            Assert.ThrowsException<IOException>(() => DownloadFiles.Commit(partial, record.FilePath, true, path =>
+            {
+                Assert.AreEqual(record.FilePath, path);
+                Assert.AreEqual("downloaded", File.ReadAllText(path));
+
+                if (!removeAttachment)
+                    throw new IOException("Rejected by attachment policy");
+
+                File.Delete(path);
+            }));
+
+            Assert.AreEqual("original", File.ReadAllText(record.FilePath));
+            CollectionAssert.AreEqual(new[] { record.FilePath }, Directory.GetFiles(_directory));
+        }
+
+        [TestMethod]
+        public void RejectedNewAttachmentDoesNotLeaveAFile()
+        {
+            var record = CreateRecord();
+            var partial = Path.Combine(_directory, "file.part");
+            File.WriteAllText(partial, "downloaded");
+
+            Assert.ThrowsException<IOException>(() => DownloadFiles.Commit(partial, record.FilePath, false,
+                _ => throw new IOException("Rejected by attachment policy")));
+
+            Assert.AreEqual(0, Directory.GetFiles(_directory).Length);
         }
 
         [TestMethod]

@@ -544,17 +544,18 @@
                     <Button.Style>
                         <Style TargetType="Button"
                                BasedOn="{StaticResource {x:Type Button}}">
+                            <!-- The first layout can run before the browser is attached. -->
                             <Setter Property="Content"
-                                    Value="{StaticResource stopIcon}"/>
+                                    Value="{StaticResource reloadIcon}"/>
                             <Setter Property="ToolTip"
-                                    Value="{DynamicResource browser_toolTipStop}"/>
+                                    Value="{DynamicResource browser_toolTipReload}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding CurrentBrowser.Browser.IsLoading}"
-                                             Value="False">
+                                             Value="True">
                                     <Setter Property="Content"
-                                            Value="{StaticResource reloadIcon}"/>
+                                            Value="{StaticResource stopIcon}"/>
                                     <Setter Property="ToolTip"
-                                            Value="{DynamicResource browser_toolTipReload}"/>
+                                            Value="{DynamicResource browser_toolTipStop}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

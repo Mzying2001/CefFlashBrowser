@@ -1,6 +1,6 @@
 using CefFlashBrowser.Utils;
 using Microsoft.Xaml.Behaviors;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Command;
 using System.Windows;
 using System.Windows.Input;
 

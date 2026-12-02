@@ -1,9 +1,9 @@
 using CefFlashBrowser.Infrastructure.Collections;
 using CefFlashBrowser.Models;
 using CefFlashBrowser.Services;
-using SimpleMvvm;
-using SimpleMvvm.Command;
-using SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Ioc;
 using System.Collections.ObjectModel;
 using System.Linq;
 
@@ -155,14 +155,9 @@ namespace CefFlashBrowser.ViewModels
                 Favorites.Move(sourceIndex, destinationIndex);
         }
 
-        protected override void Init()
-        {
-            base.Init();
-            SelectedWebsite = Favorites?.FirstOrDefault();
-        }
-
         public FavoritesManagerViewModel()
         {
+            SelectedWebsite = Favorites?.FirstOrDefault();
             AddItemCommand = new DelegateCommand(AddItem);
             RemoveItemCommand = new DelegateCommand<Website>(RemoveItem);
             MoveUpCommand = new DelegateCommand<Website>(MoveUp);

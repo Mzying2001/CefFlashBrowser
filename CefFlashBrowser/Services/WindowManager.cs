@@ -9,8 +9,8 @@ using CefFlashBrowser.ViewModels;
 using CefFlashBrowser.Views;
 using CefFlashBrowser.Views.Dialogs;
 using Mzying2001.MonkeySharp.Core.Domain;
-using SimpleMvvm.Ioc;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,8 +23,8 @@ namespace CefFlashBrowser.Services
 {
     public static class WindowManager
     {
-        public static SimpleMvvm.Command.DelegateCommand OpenDownloadsCommand { get; }
-            = new SimpleMvvm.Command.DelegateCommand(ShowDownloadManager);
+        public static Mzying2001.SimpleMvvm.Command.DelegateCommand OpenDownloadsCommand { get; }
+            = new Mzying2001.SimpleMvvm.Command.DelegateCommand(ShowDownloadManager);
 
         // store singleton window instances
         private static readonly Dictionary<Type, Window> _singletonWindows;

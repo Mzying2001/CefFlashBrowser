@@ -1,8 +1,10 @@
+using CefFlashBrowser.Utils;
 using Mzying2001.MonkeySharp.Core.Domain;
 using Mzying2001.MonkeySharp.Core.Parsing;
-using SimpleMvvm;
+using Mzying2001.SimpleMvvm;
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 
 namespace CefFlashBrowser.ViewModels
@@ -170,22 +172,33 @@ namespace CefFlashBrowser.ViewModels
 
             icon = icon.Trim();
 
-            if (icon.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                return icon;
+            if (ImageDataUrl.HasScheme(icon))
+            {
+                const int maximumInlineIconLength = 256 * 1024;
+                return icon.Length <= maximumInlineIconLength && ImageDataUrl.TryParse(icon, out _, out _, out _, out _)
+                    ? icon : null;
+            }
 
+            Uri.TryCreate(origin, UriKind.Absolute, out var source);
             Uri uri;
 
             if (Uri.TryCreate(icon, UriKind.Relative, out var relative))
             {
-                if (!Uri.TryCreate(origin, UriKind.Absolute, out var source)
-                    || !Uri.TryCreate(source, relative, out uri)) return null;
+                if (source == null || !Uri.TryCreate(source, relative, out uri)) return null;
             }
             else if (!Uri.TryCreate(icon, UriKind.Absolute, out uri))
             {
                 return null;
             }
 
-            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.IsFile
+            if (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                return uri.AbsoluteUri;
+
+            if (!LocalIconPath.TryResolve(source, out var sourcePath) || !LocalIconPath.TryResolve(uri, out var iconPath))
+                return null;
+
+            var directory = Path.GetDirectoryName(sourcePath)?.TrimEnd(Path.DirectorySeparatorChar);
+            return directory != null && iconPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                 ? uri.AbsoluteUri : null;
         }
     }

@@ -69,6 +69,7 @@ try {
         Test-BrowserFrameLoadStartAfterDisposal $context
     } elseif ($Scenario -eq 'TabClosing') {
         Start-RegressionCef $context
+        Test-DockedDevToolsAfterTabClose $context
         Test-BrowserTabCloseKeyboardCancellation $context
         Test-BrowserTabOpenerClosePending $context
         Test-BrowserTabsReloadClose $context

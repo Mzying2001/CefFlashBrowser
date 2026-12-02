@@ -11,48 +11,24 @@ namespace CefFlashBrowser.Utils
         private const int DEVTOOLSFLAG = 0x00000001;
         private const string PROP_DEVTOOLSFLAG = "CefFlashBrowser.DevToolsFlag";
 
-        public static IntPtr GetWindowLong(IntPtr hWnd, int nIndex)
-        {
-            if (IntPtr.Size == 4)
-            {
-                return Win32.GetWindowLong(hWnd, nIndex);
-            }
-            else
-            {
-                return Win32.GetWindowLongPtr(hWnd, nIndex);
-            }
-        }
-
-        public static IntPtr SetWindowLong(IntPtr hWnd, int nIndex, IntPtr dwNewLong)
-        {
-            if (IntPtr.Size == 4)
-            {
-                return Win32.SetWindowLong(hWnd, nIndex, dwNewLong);
-            }
-            else
-            {
-                return Win32.SetWindowLongPtr(hWnd, nIndex, dwNewLong);
-            }
-        }
-
         public static int GetWindowStyle(IntPtr hwnd)
         {
-            return (int)GetWindowLong(hwnd, Win32.GWL_STYLE);
+            return Win32.GetWindowLongW(hwnd, Win32.GWL_STYLE);
         }
 
         public static int SetWindowStyle(IntPtr hwnd, int style)
         {
-            return (int)SetWindowLong(hwnd, Win32.GWL_STYLE, (IntPtr)style);
+            return Win32.SetWindowLongW(hwnd, Win32.GWL_STYLE, style);
         }
 
         public static int GetWindowExStyle(IntPtr hwnd)
         {
-            return (int)GetWindowLong(hwnd, Win32.GWL_EXSTYLE);
+            return Win32.GetWindowLongW(hwnd, Win32.GWL_EXSTYLE);
         }
 
         public static int SetWindowExStyle(IntPtr hwnd, int exStyle)
         {
-            return (int)SetWindowLong(hwnd, Win32.GWL_EXSTYLE, (IntPtr)exStyle);
+            return Win32.SetWindowLongW(hwnd, Win32.GWL_EXSTYLE, exStyle);
         }
 
         public static bool SetWindowTopmost(IntPtr hwnd, bool bTopmost)
@@ -72,12 +48,12 @@ namespace CefFlashBrowser.Utils
 
         public static IntPtr GetOwnerWindow(IntPtr hwnd)
         {
-            return GetWindowLong(hwnd, Win32.GWLP_HWNDPARENT);
+            return Win32.GetWindowLongPtr(hwnd, Win32.GWLP_HWNDPARENT);
         }
 
         public static IntPtr SetOwnerWindow(IntPtr hwnd, IntPtr hOwner)
         {
-            return SetWindowLong(hwnd, Win32.GWLP_HWNDPARENT, hOwner);
+            return Win32.SetWindowLongPtr(hwnd, Win32.GWLP_HWNDPARENT, hOwner);
         }
 
         public static void ApplyEmbeddedChildStyle(IntPtr hwnd, bool visible = true)

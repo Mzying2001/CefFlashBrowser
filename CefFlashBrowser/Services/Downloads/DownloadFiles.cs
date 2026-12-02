@@ -1,6 +1,8 @@
+using CefFlashBrowser.Models.Downloads;
 using CefFlashBrowser.Utils;
 using System;
 using System.IO;
+using System.Threading;
 
 namespace CefFlashBrowser.Services.Downloads
 {
@@ -43,12 +45,27 @@ namespace CefFlashBrowser.Services.Downloads
 
         public static string Commit(string partial, string destination, bool overwrite)
         {
+            return Commit(partial, destination, overwrite, null);
+        }
+
+        internal static string Commit(string partial, string destination, bool overwrite, Action<string> checkAttachment)
+        {
             if (overwrite)
             {
+                string backup = null;
                 if (File.Exists(destination))
-                    File.Replace(partial, destination, null);
+                {
+                    if (checkAttachment != null)
+                        backup = destination + $".{Guid.NewGuid()}.backup";
+
+                    File.Replace(partial, destination, backup);
+                }
                 else
+                {
                     File.Move(partial, destination);
+                }
+
+                CheckAttachment(destination, backup, checkAttachment);
                 return destination;
             }
 
@@ -58,12 +75,84 @@ namespace CefFlashBrowser.Services.Downloads
                 try
                 {
                     File.Move(partial, available);
-                    return available;
                 }
-                catch (IOException) when (File.Exists(available)) { }
+                catch (IOException) when (File.Exists(available)) { continue; }
+
+                CheckAttachment(available, null, checkAttachment);
+                return available;
             }
 
             throw new IOException("No unused download file name was available.");
+        }
+
+        private static void CheckAttachment(string path, string backup, Action<string> checkAttachment)
+        {
+            if (checkAttachment == null)
+                return;
+
+            try
+            {
+                checkAttachment(path);
+                if (!File.Exists(path))
+                    throw new IOException("Windows Attachment Services removed the downloaded file.");
+            }
+            catch (Exception error)
+            {
+                try
+                {
+                    File.Delete(path);
+                    if (backup != null)
+                        File.Move(backup, path);
+                }
+                catch (Exception rollbackError)
+                {
+                    throw new AttachmentRollbackException(path, backup, error, rollbackError);
+                }
+
+                throw;
+            }
+
+            if (backup != null)
+            {
+                try { File.Delete(backup); }
+                catch (Exception error) { LogHelper.LogError($"Failed to delete download backup: {backup}", error); }
+            }
+        }
+
+        internal static void CommitRecord(DownloadRecord record, CancellationToken token)
+        {
+            Action<string> checkAttachment = null;
+            if (record.Source == "manual")
+                checkAttachment = path => DownloadAttachmentService.Save(path, record.Url);
+
+            token.ThrowIfCancellationRequested();
+            string destination = Commit(record.PartialPath, record.FilePath, record.Overwrite, checkAttachment);
+
+            lock (record.SyncRoot)
+            {
+                record.FilePath = destination;
+                record.FileName = Path.GetFileName(destination);
+                record.PartialPath = null;
+                record.State = DownloadState.Completed;
+                record.Finished = DateTime.UtcNow;
+                record.FileMissing = false;
+                record.Speed = 0;
+            }
+        }
+
+        internal sealed class AttachmentRollbackException : IOException
+        {
+            public string Destination { get; }
+            internal DownloadRecord PreviousOwner { get; set; }
+
+            internal AttachmentRollbackException(string destination, string backup, Exception checkError, Exception rollbackError)
+                : base(backup == null
+                    ? $"Could not remove the rejected download at '{destination}'."
+                    : $"Could not restore the previous file. Its backup is at '{backup}'.",
+                    new AggregateException(checkError, rollbackError))
+            {
+                Destination = destination;
+            }
         }
 
         public static void DeletePartial(string path)

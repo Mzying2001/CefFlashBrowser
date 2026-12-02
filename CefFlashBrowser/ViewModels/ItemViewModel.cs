@@ -1,8 +1,8 @@
 using CefFlashBrowser.Data;
 using CefFlashBrowser.Services;
-using SimpleMvvm;
-using SimpleMvvm.Ioc;
-using SimpleMvvm.Messaging;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Ioc;
+using Mzying2001.SimpleMvvm.Messaging;
 using System;
 
 namespace CefFlashBrowser.ViewModels

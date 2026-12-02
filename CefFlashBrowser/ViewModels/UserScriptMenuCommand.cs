@@ -1,5 +1,5 @@
-using SimpleMvvm;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
 using System;
 
 namespace CefFlashBrowser.ViewModels

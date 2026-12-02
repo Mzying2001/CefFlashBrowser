@@ -27,6 +27,8 @@ To test Release, build with `-p:Configuration=Release` and pass `-Configuration 
 
 Run `Run.ps1 -Scenario AddressBar` to verify real Enter and Ctrl+Enter input in the address bar. The check intercepts search navigation before it reaches the network.
 
+Run `Run.ps1 -Scenario TabClosing` to check docked DevTools after closing either of two tabs. The check moves the mouse to drag the splitter, then verifies page focus, the restored viewport, and the saved width on reopening.
+
 Download checks can be run independently with `Run.ps1 -Scenario DownloadManager`, `-Scenario BrowserDownloads`, or `-Scenario Downloads` for the userscript contract. They cover the shared window and destination dialog, native keyboard entry, actual file bytes, pause/resume, POST and Blob sources, background native ownership, and file actions. The default suite includes these scenarios.
 
 Run `Run.ps1 -Scenario DownloadRestart` separately for cross-process recovery. It starts an isolated HTTP fixture and two hidden STA PowerShell processes against the same temporary download profile and CEF cache. The first process saves unfinished browser and manual tasks before shutdown. The second restores them, verifies the persisted Range offsets and cookies, and compares the final files with the fixture payload. All profiles, files and process logs remain under the printed temporary directory.

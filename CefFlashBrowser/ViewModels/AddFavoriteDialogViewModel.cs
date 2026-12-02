@@ -1,6 +1,6 @@
 using CefFlashBrowser.Models;
-using SimpleMvvm;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm;
+using Mzying2001.SimpleMvvm.Command;
 
 namespace CefFlashBrowser.ViewModels
 {

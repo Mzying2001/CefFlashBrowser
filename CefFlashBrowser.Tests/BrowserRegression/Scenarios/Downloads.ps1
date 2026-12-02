@@ -28,7 +28,7 @@
     Assert-Regression ([Math]::Abs($window.Left - 32) -lt 2 -and [Math]::Abs($window.Top - 48) -lt 2 -and
         [Math]::Abs($window.Width - 640) -lt 2 -and [Math]::Abs($window.Height - 440) -lt 2) 'download manager retains the normal bounds after maximizing'
 
-    $ioc = [SimpleMvvm.Ioc.SimpleIoc]::Global
+    $ioc = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global
     $manager = $ioc.GetInstance([CefFlashBrowser.Services.Downloads.DownloadManagerService], @())
     $model = $window.DataContext
     Assert-Regression ([object]::ReferenceEquals($manager, $ioc.GetInstance(
@@ -378,7 +378,7 @@ function Test-ExplorerSelection($Shell, [string]$Path) {
 
 function Test-BrowserDownloads($Context) {
     $fixture = New-Object DownloadHttpFixture
-    $manager = [SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance([CefFlashBrowser.Services.Downloads.DownloadManagerService], @())
+    $manager = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance([CefFlashBrowser.Services.Downloads.DownloadManagerService], @())
     $window = New-RegressionWindow $Context
     $model = $window.ViewModel.CurrentBrowser
     $model.Address = $fixture.BaseUrl + '/page'

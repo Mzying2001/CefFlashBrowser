@@ -2,7 +2,7 @@ using CefFlashBrowser.FlashBrowser.Internals;
 using CefFlashBrowser.WinformCefSharp4WPF;
 using CefSharp;
 using CefSharp.Structs;
-using SimpleMvvm.Command;
+using Mzying2001.SimpleMvvm.Command;
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography.X509Certificates;
