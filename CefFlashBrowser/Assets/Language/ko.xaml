@@ -94,7 +94,7 @@
     <sys:String x:Key="settings_buttonDeleteCache">삭제</sys:String>
     <sys:String x:Key="settings_buttonViewDetails">자세히</sys:String>
     <sys:String x:Key="settings_buttonRestart">다시 시작</sys:String>
-    <sys:String x:Key="settings_needRestart">이 설정의 변경 사항은 프로그램을 다시 시작한 후 적용됩니다.</sys:String>
+    <sys:String x:Key="settings_needRestart">고급 설정의 변경 사항은 프로그램을 다시 시작한 후 적용됩니다.</sys:String>
     <sys:String x:Key="settings_ip">IP</sys:String>
     <sys:String x:Key="settings_port">포트</sys:String>
     <sys:String x:Key="settings_optional">(선택 사항)</sys:String>

@@ -94,7 +94,7 @@
     <sys:String x:Key="settings_buttonDeleteCache">Elimina</sys:String>
     <sys:String x:Key="settings_buttonViewDetails">Dettagli</sys:String>
     <sys:String x:Key="settings_buttonRestart">Riavvia</sys:String>
-    <sys:String x:Key="settings_needRestart">Le modifiche delle impostazioni si attiveranno dopo il riavvio.</sys:String>
+    <sys:String x:Key="settings_needRestart">Le modifiche alle impostazioni avanzate avranno effetto dopo il riavvio del programma.</sys:String>
     <sys:String x:Key="settings_ip">IP</sys:String>
     <sys:String x:Key="settings_port">Porta</sys:String>
     <sys:String x:Key="settings_optional">(Opzionale)</sys:String>

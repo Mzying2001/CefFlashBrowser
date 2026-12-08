@@ -94,7 +94,7 @@
     <sys:String x:Key="settings_buttonDeleteCache">Supprimer</sys:String>
     <sys:String x:Key="settings_buttonViewDetails">Détails</sys:String>
     <sys:String x:Key="settings_buttonRestart">Redémarrer</sys:String>
-    <sys:String x:Key="settings_needRestart">Les modifications apportées à ces paramètres prendront effet après le redémarrage du logiciel.</sys:String>
+    <sys:String x:Key="settings_needRestart">Les modifications apportées aux paramètres avancés prendront effet après le redémarrage du logiciel.</sys:String>
     <sys:String x:Key="settings_ip">IP</sys:String>
     <sys:String x:Key="settings_port">Port</sys:String>
     <sys:String x:Key="settings_optional">(Optionnel)</sys:String>
