@@ -49,6 +49,12 @@ foreach ($file in @(
 }
 
 $context = New-RegressionContext $PSScriptRoot $Platform $Configuration
+if ($Scenario -in @('All', 'Auxiliary')) {
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -STA -ExecutionPolicy Bypass `
+        -File (Join-Path $PSScriptRoot 'StartupProbe.ps1') -ApplicationPath $context.ApplicationPath
+    if ($LASTEXITCODE -ne 0) { throw 'SWF cold start registration failed.' }
+}
+
 $failure = $null
 try {
     Initialize-RegressionEnvironment $context
