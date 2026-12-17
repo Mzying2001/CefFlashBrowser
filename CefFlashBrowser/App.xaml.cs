@@ -91,6 +91,9 @@ namespace CefFlashBrowser
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // SWF startup can open the player before any XAML binding requests the lazy Locator resource.
+            _ = FindResource("Locator");
+
             var windowStyle = FindResource("DefaultWindowStyle") as Style;
             FrameworkElement.StyleProperty.OverrideMetadata(typeof(Window), new FrameworkPropertyMetadata(windowStyle));
 
