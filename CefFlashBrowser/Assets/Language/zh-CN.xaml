@@ -94,7 +94,7 @@
     <sys:String x:Key="settings_buttonDeleteCache">清除</sys:String>
     <sys:String x:Key="settings_buttonViewDetails">详情</sys:String>
     <sys:String x:Key="settings_buttonRestart">重启</sys:String>
-    <sys:String x:Key="settings_needRestart">此部分设置的改动将在程序重启后生效。</sys:String>
+    <sys:String x:Key="settings_needRestart">高级设置的改动将在程序重启后生效。</sys:String>
     <sys:String x:Key="settings_ip">IP</sys:String>
     <sys:String x:Key="settings_port">端口</sys:String>
     <sys:String x:Key="settings_optional">（可选）</sys:String>

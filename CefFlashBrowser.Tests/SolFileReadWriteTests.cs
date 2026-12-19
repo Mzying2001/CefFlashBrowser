@@ -12,34 +12,18 @@ namespace CefFlashBrowser.Tests
     [TestClass]
     public class SolFileReadWriteTests
     {
-        private string _testDir;
+        private SolTestFiles _files;
 
         [TestInitialize]
         public void Setup()
         {
-            _testDir = Path.Combine(Path.GetTempPath(), "SolTests_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(_testDir);
+            _files = new SolTestFiles("SolTests_");
         }
 
         [TestCleanup]
         public void Cleanup()
         {
-            try
-            {
-                if (Directory.Exists(_testDir))
-                    Directory.Delete(_testDir, true);
-            }
-            catch { }
-        }
-
-        private string GetTestDataPath(string fileName)
-        {
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", fileName);
-        }
-
-        private string GetTempSolPath(string name = "test.sol")
-        {
-            return Path.Combine(_testDir, name);
+            _files?.Dispose();
         }
 
         #region Read AMF0 fixture
@@ -47,21 +31,21 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ReadAmf0_Settings_VerifySolName()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("settings.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("settings.sol"));
             Assert.AreEqual("settings", file.SolName);
         }
 
         [TestMethod]
         public void ReadAmf0_Settings_VerifyVersion()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("settings.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("settings.sol"));
             Assert.AreEqual(SolVersion.AMF0, file.Version);
         }
 
         [TestMethod]
         public void ReadAmf0_Settings_HasData()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("settings.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("settings.sol"));
             Assert.IsTrue(file.Data.Count > 0);
         }
 
@@ -72,21 +56,21 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ReadAmf3_Mao_VerifySolName()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("mao.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("mao.sol"));
             Assert.AreEqual("mao", file.SolName);
         }
 
         [TestMethod]
         public void ReadAmf3_Mao_VerifyVersion()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("mao.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("mao.sol"));
             Assert.AreEqual(SolVersion.AMF3, file.Version);
         }
 
         [TestMethod]
         public void ReadAmf3_Mao_LevelIsInt()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("mao.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("mao.sol"));
             Assert.IsTrue(file.Data.ContainsKey("level"));
             var value = file.Data["level"].GetValue();
             Assert.IsInstanceOfType(value, typeof(int));
@@ -95,28 +79,28 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ReadAmf3_Mao_LevelValue()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("mao.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("mao.sol"));
             Assert.AreEqual(6, (int)file.Data["level"].GetValue());
         }
 
         [TestMethod]
         public void ReadAmf3_Pvz_VerifySolName()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("pvz.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("pvz.sol"));
             Assert.AreEqual("pvz", file.SolName);
         }
 
         [TestMethod]
         public void ReadAmf3_Pvz_HasSaveData()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("pvz.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("pvz.sol"));
             Assert.IsTrue(file.Data.ContainsKey("saveData"));
         }
 
         [TestMethod]
         public void ReadAmf3_Pvz_SaveDataIsObject()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("pvz.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("pvz.sol"));
             var saveData = file.Data["saveData"].GetValue();
             Assert.IsInstanceOfType(saveData, typeof(SolObjectWrapper));
         }
@@ -124,7 +108,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ReadAmf3_Pvz_SaveDataHasExpectedProperties()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("pvz.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("pvz.sol"));
             var saveData = (SolObjectWrapper)file.Data["saveData"].GetValue();
             var props = saveData.Props;
 
@@ -136,21 +120,21 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ReadAmf3_FBCookie_VerifySolName()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("FBCookie.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("FBCookie.sol"));
             Assert.AreEqual("FBCookie", file.SolName);
         }
 
         [TestMethod]
         public void ReadAmf3_FBCookie_HasStats()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("FBCookie.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("FBCookie.sol"));
             Assert.IsTrue(file.Data.ContainsKey("stats"));
         }
 
         [TestMethod]
         public void ReadAmf3_FBCookie_StatsIsArray()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("FBCookie.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("FBCookie.sol"));
             var stats = file.Data["stats"].GetValue();
             Assert.IsInstanceOfType(stats, typeof(SolArrayWrapper));
         }
@@ -160,8 +144,8 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ImportFile_RejectsInvalidDataBeforeConfirming()
         {
-            var path = GetTempSolPath();
-            var source = GetTempSolPath("invalid.sol");
+            var path = _files.GetTemporaryPath();
+            var source = _files.GetTemporaryPath("invalid.sol");
             using (var file = SolFileWrapper.CreateEmpty(path))
                 file.Save();
 
@@ -181,8 +165,8 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ImportFile_CancelledReadOnlyBackupRemovesTemporaryFile()
         {
-            var path = GetTempSolPath();
-            var source = GetTempSolPath("read-only.sol");
+            var path = _files.GetTemporaryPath();
+            var source = _files.GetTemporaryPath("read-only.sol");
             using (var file = SolFileWrapper.CreateEmpty(source))
                 file.Save();
 
@@ -204,8 +188,8 @@ namespace CefFlashBrowser.Tests
         [DataRow(true)]
         public void ImportFile_UsesTheValidatedSnapshotWhenConfirmed(bool confirm)
         {
-            var path = GetTempSolPath();
-            var source = GetTempSolPath("import.sol");
+            var path = _files.GetTemporaryPath();
+            var source = _files.GetTemporaryPath("import.sol");
             using (var file = SolFileWrapper.CreateEmpty(path))
                 file.Save();
             using (var file = SolFileWrapper.CreateEmpty(source))
@@ -231,7 +215,7 @@ namespace CefFlashBrowser.Tests
         [DataRow(true)]
         public void SaveAmf3_RejectsEmptyDynamicNamesWithoutOverwritingFile(bool array)
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             using (var file = SolFileWrapper.CreateEmpty(path))
             {
                 file.Save();
@@ -260,8 +244,8 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SaveAmf0_RejectsNestedMixedArrayWithoutOverwritingFile()
         {
-            var source = GetTempSolPath("mixed.sol");
-            var destination = GetTempSolPath("existing.sol");
+            var source = _files.GetTemporaryPath("mixed.sol");
+            var destination = _files.GetTemporaryPath("existing.sol");
             using (var existing = SolFileWrapper.CreateEmpty(destination))
                 existing.Save();
 
@@ -297,7 +281,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_IntValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -313,7 +297,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_DoubleValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -327,7 +311,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_BoolValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -343,7 +327,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_StringValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -357,7 +341,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_DateTimeValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -378,7 +362,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_BinaryValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -394,7 +378,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_UndefinedValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -408,7 +392,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_NullValue()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -422,7 +406,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_MultipleValues()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "game";
             file.Version = SolVersion.AMF3;
@@ -443,7 +427,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_AMF0_IntAndString()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "amf0test";
             file.Version = SolVersion.AMF0;
@@ -459,7 +443,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_SolArray_DenseAndAssoc()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "arrtest";
             file.Version = SolVersion.AMF3;
@@ -487,7 +471,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_SolObject_WithProperties()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "objtest";
             file.Version = SolVersion.AMF3;
@@ -511,7 +495,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_SolXml()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "xmltest";
             file.Version = SolVersion.AMF3;
@@ -526,7 +510,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void RoundTrip_SolXmlDoc()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "xmldoctest";
             file.Version = SolVersion.AMF3;
@@ -542,8 +526,8 @@ namespace CefFlashBrowser.Tests
         public void ModifyExistingFile_ChangeValue()
         {
             // Copy fixture to temp
-            var srcPath = GetTestDataPath("mao.sol");
-            var tempPath = GetTempSolPath("mao_modified.sol");
+            var srcPath = SolTestFiles.GetSamplePath("mao.sol");
+            var tempPath = _files.GetTemporaryPath("mao_modified.sol");
             File.Copy(srcPath, tempPath);
 
             // Read, modify, save
@@ -560,8 +544,8 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void ModifyExistingFile_AddNewKey()
         {
-            var srcPath = GetTestDataPath("mao.sol");
-            var tempPath = GetTempSolPath("mao_added.sol");
+            var srcPath = SolTestFiles.GetSamplePath("mao.sol");
+            var tempPath = _files.GetTemporaryPath("mao_added.sol");
             File.Copy(srcPath, tempPath);
 
             var file = SolFileWrapper.ReadFile(tempPath);
@@ -673,7 +657,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolHelper_GetAllValues_FromFixtureFile()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("mao.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("mao.sol"));
             var values = SolHelper.GetAllValues(file);
 
             Assert.IsTrue(values.ContainsKey("level"));
@@ -683,7 +667,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolHelper_GetAllValues_ObjectBecomsSolObject()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("pvz.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("pvz.sol"));
             var values = SolHelper.GetAllValues(file);
 
             Assert.IsInstanceOfType(values["saveData"], typeof(SolObject));
@@ -694,7 +678,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolHelper_GetAllValues_ArrayBecomsSolArray()
         {
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("FBCookie.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("FBCookie.sol"));
             var values = SolHelper.GetAllValues(file);
 
             Assert.IsInstanceOfType(values["stats"], typeof(SolArray));
@@ -703,7 +687,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolHelper_SetAllValues_RoundTrip()
         {
-            var path = GetTempSolPath("helper_roundtrip.sol");
+            var path = _files.GetTemporaryPath("helper_roundtrip.sol");
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "helpertest";
             file.Version = SolVersion.AMF3;
@@ -885,7 +869,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void CreateEmpty_ReturnsEmptyFile()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             Assert.IsNotNull(file);
             Assert.AreEqual(0, file.Data.Count);
@@ -894,7 +878,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolFileWrapper_Constructor_ReadsFile()
         {
-            var file = new SolFileWrapper(GetTestDataPath("mao.sol"));
+            var file = new SolFileWrapper(SolTestFiles.GetSamplePath("mao.sol"));
             Assert.AreEqual("mao", file.SolName);
             Assert.IsTrue(file.Data.Count > 0);
         }
@@ -902,7 +886,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolFileWrapper_PathProperty()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             Assert.AreEqual(path, file.Path);
         }
@@ -910,8 +894,8 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolFileWrapper_SavesAndReadsUnicodePaths()
         {
-            var path = GetTempSolPath("game-\U0001F3AE.sol");
-            var destination = GetTempSolPath("copy-\U0001F680.sol");
+            var path = _files.GetTemporaryPath("game-\U0001F3AE.sol");
+            var destination = _files.GetTemporaryPath("copy-\U0001F680.sol");
 
             using (var file = SolFileWrapper.CreateEmpty(path))
             {
@@ -935,7 +919,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolFileWrapper_SetSolName()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "customName";
             Assert.AreEqual("customName", file.SolName);
@@ -944,7 +928,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void SolFileWrapper_SetVersion()
         {
-            var path = GetTempSolPath();
+            var path = _files.GetTemporaryPath();
             var file = SolFileWrapper.CreateEmpty(path);
             file.Version = SolVersion.AMF0;
             Assert.AreEqual(SolVersion.AMF0, file.Version);

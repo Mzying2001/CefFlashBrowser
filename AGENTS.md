@@ -31,7 +31,7 @@ publish
 
 ## Test Commands
 
-Build the required Debug|x64 outputs first. Unit tests require the test project; browser regression checks require the full solution.
+Build the Debug x64 test project for unit tests or the full solution for browser regression checks.
 
 ```cmd
 :: Run unit tests (x64 Debug)
@@ -43,7 +43,7 @@ dotnet test CefFlashBrowser.Tests/CefFlashBrowser.Tests.csproj -p:Platform=x64 -
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File CefFlashBrowser.Tests\BrowserRegression\Run.ps1
 ```
 
-For browser regression setup, x86/Release commands, and diagnostics, see `CefFlashBrowser.Tests/BrowserRegression/README.md`.
+For browser scenarios, x86 or Release runs, command proxy regression, dependency checks, or release-archive smoke tests, see the [application test overview](CefFlashBrowser.Tests/README.md).
 
 ## Project Structure
 

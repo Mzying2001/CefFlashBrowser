@@ -35,6 +35,9 @@ foreach ($file in @(
     'Scenarios\AuxiliaryWindows.ps1',
     'Scenarios\UserScripts.ps1',
     'Scenarios\ListReorderBehavior.ps1',
+    'Scenarios\UserScriptManagerEditor.ps1',
+    'Scenarios\UserScriptManagerInstallation.ps1',
+    'Scenarios\UserScriptManagerBatchUpdate.ps1',
     'Scenarios\UserScriptManager.ps1',
     'Scenarios\UserScriptSettings.ps1',
     'Scenarios\UserScriptNetwork.ps1',
@@ -46,6 +49,12 @@ foreach ($file in @(
 }
 
 $context = New-RegressionContext $PSScriptRoot $Platform $Configuration
+if ($Scenario -in @('All', 'Auxiliary')) {
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -STA -ExecutionPolicy Bypass `
+        -File (Join-Path $PSScriptRoot 'StartupProbe.ps1') -ApplicationPath $context.ApplicationPath
+    if ($LASTEXITCODE -ne 0) { throw 'SWF cold start registration failed.' }
+}
+
 $failure = $null
 try {
     Initialize-RegressionEnvironment $context

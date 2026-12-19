@@ -1,4 +1,6 @@
 using CefSharp;
+using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 
@@ -37,7 +39,11 @@ namespace CefFlashBrowser.FlashBrowser.Internals
             else
             {
                 // Do not let the browser take focus when a Load method has been called
-                return source == CefFocusSource.FocusSourceNavigation;
+                if (source == CefFocusSource.FocusSourceNavigation)
+                    return true;
+
+                // CEF may process a focus request after another window took focus.
+                return !browser.IsPopup && !IsChild(GetForegroundWindow(), browser.GetHost().GetWindowHandle());
             }
         }
 
@@ -54,5 +60,11 @@ namespace CefFlashBrowser.FlashBrowser.Internals
             }
             InnerHandler?.OnTakeFocus(chromiumWebBrowser, browser, next);
         }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool IsChild(IntPtr parent, IntPtr child);
     }
 }

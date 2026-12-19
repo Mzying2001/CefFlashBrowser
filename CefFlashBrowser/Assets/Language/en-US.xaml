@@ -94,7 +94,7 @@
     <sys:String x:Key="settings_buttonDeleteCache">Delete</sys:String>
     <sys:String x:Key="settings_buttonViewDetails">Details</sys:String>
     <sys:String x:Key="settings_buttonRestart">Restart</sys:String>
-    <sys:String x:Key="settings_needRestart">Changes to this part of the settings will take effect after the program is restarted.</sys:String>
+    <sys:String x:Key="settings_needRestart">Changes to advanced settings will take effect after the program is restarted.</sys:String>
     <sys:String x:Key="settings_ip">IP</sys:String>
     <sys:String x:Key="settings_port">Port</sys:String>
     <sys:String x:Key="settings_optional">(Optional)</sys:String>

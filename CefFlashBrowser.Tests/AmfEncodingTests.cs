@@ -10,39 +10,23 @@ namespace CefFlashBrowser.Tests
     [TestClass]
     public class AmfEncodingTests
     {
-        private string _testDir;
+        private SolTestFiles _files;
 
         [TestInitialize]
         public void Setup()
         {
-            _testDir = Path.Combine(Path.GetTempPath(), "AmfTests_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(_testDir);
+            _files = new SolTestFiles("AmfTests_");
         }
 
         [TestCleanup]
         public void Cleanup()
         {
-            try
-            {
-                if (Directory.Exists(_testDir))
-                    Directory.Delete(_testDir, true);
-            }
-            catch { }
-        }
-
-        private string GetTempSolPath(string name = "test.sol")
-        {
-            return Path.Combine(_testDir, name);
-        }
-
-        private string GetTestDataPath(string fileName)
-        {
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestData", fileName);
+            _files?.Dispose();
         }
 
         private SolFileWrapper CreateAmf3File(string name = "test.sol")
         {
-            var path = GetTempSolPath(name);
+            var path = _files.GetTemporaryPath(name);
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF3;
@@ -51,7 +35,7 @@ namespace CefFlashBrowser.Tests
 
         private SolFileWrapper CreateAmf0File(string name = "test.sol")
         {
-            var path = GetTempSolPath(name);
+            var path = _files.GetTemporaryPath(name);
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "test";
             file.Version = SolVersion.AMF0;
@@ -185,7 +169,7 @@ namespace CefFlashBrowser.Tests
         public void Amf3_StringReferencePooling_DuplicatesSmallerFile()
         {
             // File with duplicate strings should be smaller than file with unique strings
-            var pathDup = GetTempSolPath("dup.sol");
+            var pathDup = _files.GetTemporaryPath("dup.sol");
             var fileDup = SolFileWrapper.CreateEmpty(pathDup);
             fileDup.SolName = "dup";
             fileDup.Version = SolVersion.AMF3;
@@ -197,7 +181,7 @@ namespace CefFlashBrowser.Tests
             fileDup.Data["obj"] = new SolValueWrapper().SetValue(obj);
             fileDup.Save();
 
-            var pathUniq = GetTempSolPath("uniq.sol");
+            var pathUniq = _files.GetTemporaryPath("uniq.sol");
             var fileUniq = SolFileWrapper.CreateEmpty(pathUniq);
             fileUniq.SolName = "uniq";
             fileUniq.Version = SolVersion.AMF3;
@@ -279,7 +263,7 @@ namespace CefFlashBrowser.Tests
         [TestMethod]
         public void BinaryFormat_SolName_Encoded()
         {
-            var path = GetTempSolPath("name.sol");
+            var path = _files.GetTemporaryPath("name.sol");
             var file = SolFileWrapper.CreateEmpty(path);
             file.SolName = "hello";
             file.Version = SolVersion.AMF3;
@@ -414,14 +398,14 @@ namespace CefFlashBrowser.Tests
         public void Amf0VsAmf3_IntegerEncoding_DifferentSizes()
         {
             // AMF0 stores integers as 8-byte doubles; AMF3 uses variable-length ints
-            var pathAmf0 = GetTempSolPath("int0.sol");
+            var pathAmf0 = _files.GetTemporaryPath("int0.sol");
             var f0 = SolFileWrapper.CreateEmpty(pathAmf0);
             f0.SolName = "test";
             f0.Version = SolVersion.AMF0;
             f0.Data["v"] = new SolValueWrapper().SetValue(42);
             f0.Save();
 
-            var pathAmf3 = GetTempSolPath("int3.sol");
+            var pathAmf3 = _files.GetTemporaryPath("int3.sol");
             var f3 = SolFileWrapper.CreateEmpty(pathAmf3);
             f3.SolName = "test";
             f3.Version = SolVersion.AMF3;
@@ -496,7 +480,7 @@ namespace CefFlashBrowser.Tests
         public void Amf0_SettingsFixture_ReadTypes()
         {
             // settings.sol is an AMF0 file with various Flash Player settings
-            var file = SolFileWrapper.ReadFile(GetTestDataPath("settings.sol"));
+            var file = SolFileWrapper.ReadFile(SolTestFiles.GetSamplePath("settings.sol"));
             Assert.AreEqual(SolVersion.AMF0, file.Version);
             Assert.IsTrue(file.Data.Count > 0);
         }

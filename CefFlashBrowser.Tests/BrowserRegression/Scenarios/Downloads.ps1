@@ -377,6 +377,7 @@ function Test-ExplorerSelection($Shell, [string]$Path) {
 }
 
 function Test-BrowserDownloads($Context) {
+    $other = $null
     $fixture = New-Object DownloadHttpFixture
     $manager = [Mzying2001.SimpleMvvm.Ioc.SimpleIoc]::Global.GetInstance([CefFlashBrowser.Services.Downloads.DownloadManagerService], @())
     $window = New-RegressionWindow $Context
@@ -504,6 +505,13 @@ function Test-BrowserDownloads($Context) {
         Wait-Regression $Context { $Context.Database.ScalarAsync($handoff.Sql).GetAwaiter().GetResult() -eq 0 } 'system handoff deletes the persisted download row'
         Assert-Regression (@($Context.Application.Windows | Where-Object { $_ -is [CefFlashBrowser.Views.DownloadManagerWindow] }).Count -eq 0) 'system handoff leaves the download manager closed'
 
+        $other = New-RegressionWindow $Context
+        $other.ViewModel.CurrentBrowser.Address = $fixture.BaseUrl + '/page'
+        Wait-Regression $Context { $other.ViewModel.CurrentBrowser.Browser.Title -eq 'Download fixture' } 'second browser ready'
+        Set-TabKeyboardFocus $Context $other
+        Set-TabKeyboardFocus $Context $window
+        $other.Topmost = $false
+        $window.Topmost = $false
         foreach ($action in @('Cancel', 'Close')) {
             $dismissal = @{ CloseWindow = $action -eq 'Close'; Wait = [Diagnostics.Stopwatch]::StartNew() }
             $dialogState.BrowserDismissal = $dismissal
@@ -531,6 +539,18 @@ function Test-BrowserDownloads($Context) {
             $downloads.Count -eq 1 -and $downloads[0].FindName('downloadList').Items.Contains($downloadItem)
         } 'native download opens the download manager with the new task'
         $managerWindow = @($Context.Application.Windows | Where-Object { $_ -is [CefFlashBrowser.Views.DownloadManagerWindow] })[0]
+        $activations = @{ Source = 0; Other = 0 }
+        $other.Add_Activated({ $activations.Other++ }.GetNewClosure())
+        $window.Add_Activated({ $activations.Source++ }.GetNewClosure())
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        Wait-Regression $Context { $watch.ElapsedMilliseconds -ge 400 } 'observe download focus'
+        Assert-Regression ($activations.Other -eq 0 -and $activations.Source -eq 0) 'neither browser steals focus from the download manager'
+
+        Set-TabKeyboardFocus $Context $other
+        $other.Topmost = $false
+        $watch.Restart()
+        Wait-Regression $Context { $watch.ElapsedMilliseconds -ge 300 } 'observe focus after switching browsers'
+        Assert-Regression ($other.IsActive -and $activations.Source -eq 0) 'download source stays inactive after switching browsers'
         $list = $managerWindow.FindName('downloadList')
         $list.UpdateLayout()
         $row = $list.ItemContainerGenerator.ContainerFromItem($downloadItem)
@@ -629,6 +649,7 @@ function Test-BrowserDownloads($Context) {
             $player.ForceCloseWindow()
         }
     } finally {
+        if ($null -ne $other) { $other.ForceCloseWindow() }
         $timer.Stop()
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
         if ($null -ne $window) {
